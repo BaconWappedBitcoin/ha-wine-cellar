@@ -136,6 +136,22 @@ def _parse_data_page(html: str) -> dict[str, Any] | None:
         return None
 
 
+def _deferred_prop_names(page_obj: dict[str, Any]) -> list[str]:
+    """Names of the Inertia v2 deferred props on a page, in order, deduplicated.
+
+    ``deferredProps`` maps a group name to a list of prop names, e.g.
+    ``{"cellar": ["entries", "total_count"], "overview": ["overview"]}``.
+    """
+    deferred = page_obj.get("deferredProps")
+    if not isinstance(deferred, dict):
+        return []
+    names: list[str] = []
+    for group in deferred.values():
+        if isinstance(group, list):
+            names.extend(n for n in group if isinstance(n, str) and n not in names)
+    return names
+
+
 def _count_in_props(props: Any, vintage_id: int | str) -> int | None:
     """Owned-bottle count for a vintage within already-fetched props, or None."""
     target = str(vintage_id)
@@ -284,6 +300,8 @@ class VivinoAccountClient:
         self._detail_cache: dict[str, dict[str, str]] = {}
         # Dedicated session so Vivino cookies never leak into HA's shared one.
         self._session: aiohttp.ClientSession | None = None
+        # Deferred prop names on the last page read, for diagnostics.
+        self._last_deferred: list[str] = []
 
     def reset_session_backoff(self) -> None:
         """No-op kept for API parity with the previous client."""
@@ -358,8 +376,7 @@ class VivinoAccountClient:
                     "likely invalid or expired; paste a fresh one"
                 )
             self._version = page_obj.get("version")
-            props = page_obj.get("props")
-            return props if isinstance(props, dict) else {}
+            return await self._load_deferred(f"{WWW_BASE}{self._path}", page_obj)
 
         # Pages 2+ via the Inertia XHR protocol
         url = f"{WWW_BASE}{self._path}?page={page}"
@@ -394,9 +411,69 @@ class VivinoAccountClient:
                     "Vivino returned a web page instead of cellar data; paste a "
                     "fresh session cookie"
                 )
-            props = data.get("props") if isinstance(data, dict) else None
-            return props if isinstance(props, dict) else {}
+            if not isinstance(data, dict):
+                return {}
+            return await self._load_deferred(url, data)
         return {}
+
+    async def _load_deferred(self, url: str, page_obj: dict[str, Any]) -> dict[str, Any]:
+        """Return the page's props with any Inertia *deferred* props merged in.
+
+        Since October 2026 the cellar page (``cellars/show_v2``) uses Inertia
+        v2 deferred props: the wine list (``entries``) is absent from both the
+        rendered ``data-page`` payload and a plain ``X-Inertia`` visit, and is
+        listed under ``deferredProps`` instead. The browser fetches it with a
+        follow-up *partial reload* naming those props, which is replicated
+        here. The partial response's ``entries`` has the same shape the parser
+        already handles. When nothing is deferred this is a no-op, so it keeps
+        working if Vivino stops deferring.
+        """
+        props = page_obj.get("props")
+        props = props if isinstance(props, dict) else {}
+        names = _deferred_prop_names(page_obj)
+        self._last_deferred = names
+        if not names:
+            return props
+        component = page_obj.get("component")
+        if not component:
+            raise RuntimeError(
+                f"Vivino deferred props {names} but named no page component to reload"
+            )
+
+        headers = self._headers(inertia=True)
+        headers["X-Inertia-Partial-Component"] = component
+        headers["X-Inertia-Partial-Data"] = ",".join(names)
+        try:
+            async with self._get_session().get(
+                url, headers=headers, timeout=REQUEST_TIMEOUT, allow_redirects=False,
+            ) as resp:
+                if resp.status in (301, 302, 303, 307, 308):
+                    raise VivinoAuthError(
+                        "Vivino session expired mid-sync; paste a fresh cookie"
+                    )
+                if resp.status != 200:
+                    raise RuntimeError(
+                        f"Vivino deferred cellar data returned HTTP {resp.status}"
+                    )
+                text = await resp.text()
+        except (VivinoAuthError, VivinoConnectionError, RuntimeError):
+            raise
+        except Exception as err:
+            raise VivinoConnectionError(f"Vivino request failed: {err}") from err
+
+        try:
+            data = json.loads(text)
+        except ValueError:
+            raise VivinoAuthError(
+                "Vivino returned a web page instead of cellar data; paste a "
+                "fresh session cookie"
+            )
+        extra = data.get("props") if isinstance(data, dict) else None
+        if not isinstance(extra, dict):
+            raise RuntimeError(
+                f"Vivino deferred cellar data had no props (deferred: {names})"
+            )
+        return {**props, **extra}
 
     async def async_verify(self) -> dict[str, Any]:
         """Validate the cookie + cellar URL by loading the cellar page."""
@@ -415,7 +492,8 @@ class VivinoAccountClient:
                 if page == 1 and props:
                     _LOGGER.warning(
                         "Vivino cellar page had no recognizable wine list; "
-                        "props keys: %s", list(props.keys()),
+                        "props keys: %s; deferred props loaded: %s",
+                        list(props.keys()), self._last_deferred,
                     )
                 break
             new = 0
