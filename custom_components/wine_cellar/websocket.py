@@ -238,7 +238,9 @@ async def _auto_enrich_wine(hass: HomeAssistant, wine: dict[str, Any]) -> None:
         # already seen on screen.
         if lookup.get("price") and not wine.get("retail_price"):
             updates["retail_price"] = lookup["price"]
-            updates["retail_price_currency"] = currency
+            # Vivino reports the currency it priced in (it picks it from the
+            # requesting IP); the configured one is only a fallback.
+            updates["retail_price_currency"] = lookup.get("price_currency") or currency
 
         # Fill empty fields
         for key in ("region", "country", "type"):
@@ -301,7 +303,9 @@ async def _auto_enrich_buy_list_item(hass: HomeAssistant, item: dict[str, Any]) 
 
         if lookup.get("price"):
             updates["retail_price"] = lookup["price"]
-            updates["retail_price_currency"] = currency
+            # Vivino reports the currency it priced in (it picks it from the
+            # requesting IP); the configured one is only a fallback.
+            updates["retail_price_currency"] = lookup.get("price_currency") or currency
 
         for key in ("region", "country", "type"):
             val = lookup.get(key)
@@ -1443,7 +1447,9 @@ async def ws_batch_refresh_vivino(
             # Vivino price as retail_price
             if lookup.get("price"):
                 updates["retail_price"] = lookup["price"]
-                updates["retail_price_currency"] = currency
+                # Vivino reports the currency it priced in (it picks it from the
+                # requesting IP); the configured one is only a fallback.
+                updates["retail_price_currency"] = lookup.get("price_currency") or currency
             elif ai_fallback_mode == "use" and (
                 not wine.get("retail_price") or wine.get("retail_price_currency") != currency
             ):

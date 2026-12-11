@@ -37,7 +37,6 @@ _FOOD_NAME_CACHE: dict[int, str] = {}
 # All Vivino wine type IDs (required filter for explore API)
 ALL_WINE_TYPE_IDS = [1, 2, 3, 4, 7]  # red, white, sparkling, rosé, dessert
 
-# The explore API requires both a country and a currency code — pick a
 # The public vintage page. This DOES carry real price data, which the
 # comments elsewhere in this file deny -- see get_vintage_price for why both
 # statements are true at once.
@@ -59,6 +58,7 @@ _PAGE_CURRENCY_RE = re.compile(r'"currency"\s*:\s*\{\s*"code"\s*:\s*"([A-Z]{3})"
 # halved in value.
 _STANDARD_BOTTLE_TYPE_ID = 1
 
+# The explore API requires both a country and a currency code — pick a
 # country whose market Vivino actually prices in the chosen currency for.
 CURRENCY_COUNTRY_CODE = {
     "USD": "US",
