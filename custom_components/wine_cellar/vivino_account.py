@@ -828,15 +828,21 @@ def _parse_user_wine(record: dict[str, Any]) -> dict[str, Any] | None:
             alcohol = f"{alc}%"
 
         # How many bottles the user owns. A Vivino cellar entry stores its
-        # physical bottles as record.extras.cellar_bottles (each with a
-        # deleted_at that is set once the bottle is consumed); the live count
-        # is the number of non-deleted bottles. Fall back to a user_vintage or
-        # top-level integer count for other response shapes.
+        # physical bottles as record.extras.bottles (older pages:
+        # extras.cellar_bottles), each with a deleted_at that is set once the
+        # bottle is consumed; the live count is the number of non-deleted
+        # bottles. Fall back to a user_vintage or top-level integer count for
+        # other response shapes. The bottles also carry the purchase date and
+        # price, which were never read while only cellar_bottles was looked
+        # at (#54).
         owned_count = None
         purchase_price = None
+        purchase_date = ""
         extras = record.get("extras")
         if isinstance(extras, dict):
             bottles = extras.get("cellar_bottles")
+            if not isinstance(bottles, list):
+                bottles = extras.get("bottles")
             if isinstance(bottles, list):
                 live = [
                     b for b in bottles
@@ -847,6 +853,11 @@ def _parse_user_wine(record: dict[str, Any]) -> dict[str, Any] | None:
                     pp = b.get("purchase_price")
                     if isinstance(pp, (int, float)) and pp > 0:
                         purchase_price = round(float(pp), 2)
+                        break
+                for b in live:
+                    pd = b.get("purchase_date")
+                    if isinstance(pd, str) and pd:
+                        purchase_date = pd[:10]  # "2026-09-25T00:00:00Z" -> date
                         break
         if owned_count is None:
             uv = record.get("user_vintage")
@@ -911,6 +922,7 @@ def _parse_user_wine(record: dict[str, Any]) -> dict[str, Any] | None:
             "user_rating": user_rating,
             "notes": user_note,
             "price": purchase_price,
+            "purchase_date": purchase_date,
             "vivino_id": str(vivino_id) if vivino_id is not None else "",
             "bottle_count": bottle_count,
             "owned_count": owned_count,
@@ -1002,7 +1014,8 @@ async def _reconcile_cellar(
                 continue
             changes: dict[str, Any] = {}
             for key in ("winery", "region", "country", "grape_variety",
-                           "rating", "ratings_count", "alcohol", "description"):
+                           "rating", "ratings_count", "alcohol", "description",
+                           "purchase_date", "price"):
                 if not local.get(key) and fresh.get(key):
                     changes[key] = fresh[key]
             image = str(fresh.get("image_url") or "")
