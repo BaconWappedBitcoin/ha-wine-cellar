@@ -16,6 +16,7 @@ A custom Home Assistant integration for managing your wine collection. Track bot
 ### Visual Cellar Management
 - **Spirits Too** — Catalogue whisky, rum, gin, cognac and other spirits alongside your wine as type *Spirit*: the grape field becomes *Style* (e.g. Islay Single Malt), label scanning recognises spirit labels, and Vivino lookups skip spirits since Vivino lists only wine
 - **Interactive Cabinet Grid** — Color-coded bottles by type (red, white, rosé, sparkling, dessert, spirit) with thumbnail images, scalable disposition badges (Drink/Hold/Past Peak), and Vivino ratings
+- **Stacked Shelves** — For racks where bottles are stacked in a pyramid, give each row its own slot count (or press *Stacked shelf* in the rack settings): shorter rows are drawn centred, each bottle sitting in the gap between two below, and capacity, placement and suggestions follow the real shape
 - **Deep Rack Support** — Racks can be 1-6 bottles deep; click any deep cell to open the depth side panel showing every bottle stacked front-to-back
 - **Depth Side Panel** — Slide-out panel reveals all bottles in a deep cell, click any wine for its detail or tap an empty slot to add a bottle at that specific depth
 - **Visual Rack Editor** — Create and edit racks with a live grid preview, stepper controls for rows/columns/depth, and per-row type selectors. Racks can be any size up to 20×20.

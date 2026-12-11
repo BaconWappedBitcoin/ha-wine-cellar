@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { Cabinet, Wine, StorageRow, StorageRowType, STORAGE_ROW_TYPE_LABELS, BOX_SIZES, CabinetLayout } from "../models";
+import { Cabinet, Wine, StorageRow, StorageRowType, STORAGE_ROW_TYPE_LABELS, BOX_SIZES, CabinetLayout, rowWidth } from "../models";
 
 // Largest rack the editor offers; matches the backend's _CABINET_LIMITS.
 const MAX_GRID = 50;
@@ -322,6 +322,13 @@ export class RackSettingsDialog extends LitElement {
         font-size: 0.85em;
       }
 
+      .stack-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+
       .row-type-select {
         padding: 2px 4px;
         border: 1px solid var(--wc-border);
@@ -504,10 +511,55 @@ export class RackSettingsDialog extends LitElement {
         return (w.depth || 0) >= RackSettingsDialog._capacityOf(sr);
       }
       if (w.row == null || w.col == null) return false;
-      if (w.row >= newRows || w.col >= newCols) return true;
+      if (w.row >= newRows) return true;
+      if (w.col >= rowWidth({ cols: newCols, row_cols: this._editCabinet.row_cols }, w.row)) return true;
       if ((w.depth || 0) >= newDepth) return true;
       return rows.some((sr) => sr.row === w.row);
     });
+  }
+
+  // ── Stacked shelves (#4): per-row slot counts ─────────────────
+
+  private _editRowWidth(row: number): number {
+    return rowWidth({ cols: this._editCabinet.cols || 8, row_cols: this._editCabinet.row_cols }, row);
+  }
+
+  private _setRowWidth(row: number, width: number) {
+    const cols = this._editCabinet.cols || 8;
+    const next = [...(this._editCabinet.row_cols || [])];
+    while (next.length <= row) next.push(null);
+    next[row] = width >= cols ? null : Math.max(1, width);
+    this._editCabinet = { ...this._editCabinet, row_cols: next };
+  }
+
+  // Bottom grid row full, each grid row above one slot shorter (bins are
+  // skipped), so every layer sits in the gaps of the one below.
+  private _stackRows() {
+    const rows = this._editCabinet.rows || 1;
+    const cols = this._editCabinet.cols || 8;
+    const next: (number | null)[] = Array.from({ length: rows }, () => null);
+    let below = 0;
+    for (let r = rows - 1; r >= 0; r--) {
+      if (this._isStorageRow(r)) continue;
+      next[r] = below === 0 ? null : Math.max(1, cols - below);
+      below++;
+    }
+    this._editCabinet = { ...this._editCabinet, row_cols: next };
+  }
+
+  private _flattenRows() {
+    this._editCabinet = { ...this._editCabinet, row_cols: [] };
+  }
+
+  // What gets saved: one entry per current row, null for full rows, and []
+  // when every row is full.
+  private _normalizedRowCols(): (number | null)[] {
+    const rows = this._editCabinet.rows || 1;
+    const out = Array.from({ length: rows }, (_, r) => {
+      const w = this._editRowWidth(r);
+      return w >= (this._editCabinet.cols || 8) ? null : w;
+    });
+    return out.some((w) => w !== null) ? out : [];
   }
 
   private _startAdd() {
@@ -665,6 +717,7 @@ export class RackSettingsDialog extends LitElement {
           order: this.cabinets.length,
           orientation: "vertical",
           layout: this._editCabinet.layout || "auto",
+          row_cols: this._normalizedRowCols(),
         },
       });
       this._notifyUpdate();
@@ -703,6 +756,7 @@ export class RackSettingsDialog extends LitElement {
           storage_rows: validStorageRows,
           orientation: "vertical",
           layout: this._editCabinet.layout || "auto",
+          row_cols: this._normalizedRowCols(),
         },
       });
 
@@ -927,11 +981,11 @@ export class RackSettingsDialog extends LitElement {
                   <span class="grid-preview-label">R${row + 1}</span>
                   ${isStorage
                     ? html`<div class="grid-preview-cell"></div><span class="grid-preview-storage-label">${typeIcon} ${sr?.name || "Storage"}</span>`
-                    : Array.from({ length: Math.min(numCols, 15) }, () =>
+                    : Array.from({ length: Math.min(this._editRowWidth(row), 15) }, () =>
                         html`<div class="grid-preview-cell"></div>`
                       )}
-                  ${!isStorage && numCols > 15
-                    ? html`<span style="font-size:0.65em;color:var(--wc-text-secondary)">+${numCols - 15}</span>`
+                  ${!isStorage && this._editRowWidth(row) > 15
+                    ? html`<span style="font-size:0.65em;color:var(--wc-text-secondary)">+${this._editRowWidth(row) - 15}</span>`
                     : nothing}
                 </div>
               `;
@@ -999,12 +1053,31 @@ export class RackSettingsDialog extends LitElement {
                               </div>
                             `}
                       `
-                    : html`<span class="row-type-info">${numCols} col${numCols !== 1 ? "s" : ""}${numDepth > 1 ? ` × ${numDepth} deep` : ""}</span>`}
+                    : html`
+                        <div class="row-cap-stepper" title="Slots in this row (fewer for a stacked layer)">
+                          <button class="stepper-btn-sm" ?disabled=${this._editRowWidth(row) <= 1}
+                            @click=${(e: Event) => { e.stopPropagation(); this._setRowWidth(row, this._editRowWidth(row) - 1); }}>−</button>
+                          <span class="stepper-val-sm">${this._editRowWidth(row)}</span>
+                          <button class="stepper-btn-sm" ?disabled=${this._editRowWidth(row) >= numCols}
+                            @click=${(e: Event) => { e.stopPropagation(); this._setRowWidth(row, this._editRowWidth(row) + 1); }}>+</button>
+                        </div>
+                        <span class="row-type-info">slot${this._editRowWidth(row) !== 1 ? "s" : ""}${numDepth > 1 ? ` × ${numDepth} deep` : ""}</span>
+                      `}
                 </div>
               `;
             })}
           </div>
           <!-- Use the Rows stepper above to add/remove rows -->
+          <div class="stack-actions">
+            <button class="btn btn-outline" @click=${this._stackRows}
+              title="Each row one slot shorter than the row below it, centred over its gaps">
+              Stacked shelf
+            </button>
+            <button class="btn btn-outline" @click=${this._flattenRows}
+              ?disabled=${!this._normalizedRowCols().length}>
+              All rows full width
+            </button>
+          </div>
         </div>
 
         ${displaced.length > 0

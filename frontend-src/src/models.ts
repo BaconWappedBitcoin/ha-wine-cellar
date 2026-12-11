@@ -85,6 +85,9 @@ export interface Cabinet {
   // the screen width; "new_line" starts a new line; "full_width" takes the
   // whole line (useful for long racks).
   layout?: CabinetLayout;
+  // Stacked shelves (#4): slots per grid row, null for a full row. A row in
+  // a stack sits in the gaps of the one below, so it holds one fewer.
+  row_cols?: (number | null)[];
 }
 
 export type CabinetLayout = "auto" | "new_line" | "full_width";
@@ -204,6 +207,13 @@ export function grapeFieldLabel(type: string | undefined): string {
   return type === "spirit" ? "Style" : "Grape Variety";
 }
 
+// Slots in grid row `row`: `cols`, unless `row_cols` shortens it (never more
+// than `cols`). Mirrors WineCellarStorage.row_width on the backend.
+export function rowWidth(cabinet: Pick<Cabinet, "cols" | "row_cols">, row: number): number {
+  const w = cabinet.row_cols?.[row];
+  return w === null || w === undefined ? cabinet.cols : Math.max(0, Math.min(w, cabinet.cols));
+}
+
 // Every physical (row, col) grid slot in a cabinet, in display order,
 // skipping rows configured as bulk/box storage zones.
 export function getRackSlots(cabinet: Cabinet): { row: number; col: number }[] {
@@ -211,7 +221,7 @@ export function getRackSlots(cabinet: Cabinet): { row: number; col: number }[] {
   const slots: { row: number; col: number }[] = [];
   for (let r = 0; r < cabinet.rows; r++) {
     if (storageRowSet.has(r)) continue;
-    for (let c = 0; c < cabinet.cols; c++) slots.push({ row: r, col: c });
+    for (let c = 0; c < rowWidth(cabinet, r); c++) slots.push({ row: r, col: c });
   }
   return slots;
 }
