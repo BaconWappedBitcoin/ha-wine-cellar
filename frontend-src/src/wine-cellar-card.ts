@@ -2170,7 +2170,7 @@ export class WineCellarCard extends LitElement {
             <span class="title-icon">🍷</span>
             <div class="title-text">
               <div>${title}</div>
-              <div class="title-credit">${t("card.credit", { author: "@BaconWappedBitcoin" })}</div>
+              <div class="title-credit">${t("card.credit", { author: "@ionflarelabs" })}</div>
             </div>
           </div>
           <div class="header-actions">

@@ -2,7 +2,7 @@
   "domain": "wine_cellar",
   "name": "Cork Dork",
   "codeowners": [
-    "@BaconWappedBitcoin"
+    "@ionflarelabs"
   ],
   "config_flow": true,
   "dependencies": [
@@ -11,9 +11,9 @@
     "persistent_notification",
     "websocket_api"
   ],
-  "documentation": "https://github.com/BaconWappedBitcoin/ha-wine-cellar",
+  "documentation": "https://github.com/ionflarelabs/ha-wine-cellar",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/BaconWappedBitcoin/ha-wine-cellar/issues",
+  "issue_tracker": "https://github.com/ionflarelabs/ha-wine-cellar/issues",
   "requirements": [],
   "version": "2.17.0"
 }

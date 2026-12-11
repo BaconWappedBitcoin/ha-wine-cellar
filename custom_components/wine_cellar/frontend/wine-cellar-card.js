@@ -786,7 +786,7 @@ var card$4 = {
     // Shown by Home Assistant as a card configuration error.
     config_cabinets_per_row: "cabinets_per_row must be a whole number from 1 to 12",
     loading: "Loading wine cellar...",
-    // {author} is a username, e.g. "@BaconWappedBitcoin".
+    // {author} is a username, e.g. "@ionflarelabs".
     credit: "originally created by {author}",
     // Fallback names for a storage zone without a name of its own.
     zone_fallback: "Zone",
@@ -18776,7 +18776,7 @@ let WineCellarCard = class WineCellarCard extends i {
             <span class="title-icon">🍷</span>
             <div class="title-text">
               <div>${title}</div>
-              <div class="title-credit">${t("card.credit", { author: "@BaconWappedBitcoin" })}</div>
+              <div class="title-credit">${t("card.credit", { author: "@ionflarelabs" })}</div>
             </div>
           </div>
           <div class="header-actions">
