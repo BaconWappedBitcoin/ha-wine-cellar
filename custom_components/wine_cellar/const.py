@@ -4,7 +4,10 @@ DOMAIN = "wine_cellar"
 STORAGE_KEY = "wine_cellar"
 STORAGE_VERSION = 1
 
-WINE_TYPES = ["red", "white", "rosé", "sparkling", "dessert"]
+# "spirit" covers whisky, rum, gin, brandy and the like (#13). Spirits use
+# grape_variety for their style ("Single Malt Scotch") and have no drinking
+# window; Vivino has no spirits, so lookups skip them.
+WINE_TYPES = ["red", "white", "rosé", "sparkling", "dessert", "spirit"]
 
 WINE_TYPE_COLORS = {
     "red": "#722F37",
@@ -12,6 +15,7 @@ WINE_TYPE_COLORS = {
     "rosé": "#E8A0BF",
     "sparkling": "#D4E09B",
     "dessert": "#DAA520",
+    "spirit": "#B5651D",
 }
 
 DEFAULT_CABINETS = [
@@ -125,4 +129,4 @@ VIVINO_AUTO_SYNC_INTERVAL_HOURS = 12
 ATTR_TOTAL_BOTTLES = "total_bottles"
 ATTR_TOTAL_CAPACITY = "total_capacity"
 
-FRONTEND_VERSION = "20261211d"
+FRONTEND_VERSION = "20261211e"

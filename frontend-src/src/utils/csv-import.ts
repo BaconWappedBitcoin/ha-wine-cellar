@@ -253,6 +253,9 @@ const SPARKLING_RE =
 /** U+FFFD, left behind when a Windows-1252 file was decoded as UTF-8. */
 const REPLACEMENT_CHAR = String.fromCharCode(0xfffd);
 
+const SPIRIT_RE =
+  /\bspirits?\b|whisk(?:e)?y|bourbon|scotch|\brum\b|\bgin\b|vodka|brandy|cognac|armagnac|calvados|tequila|mezcal|liqueur|grappa|eau[- ]de[- ]vie|schnapps|\bpisco\b/;
+
 type Color = "red" | "white" | "rosé" | "orange";
 
 function colorOf(raw: string | undefined): Color | null {
@@ -266,8 +269,9 @@ function colorOf(raw: string | undefined): Color | null {
 }
 
 /**
- * Cork Dork's wine type from Type / Color / Category. Style words win
- * (fortified and sweet wines are "dessert", sparkling whites "sparkling");
+ * Cork Dork's wine type from Type / Color / Category. Spirits (whisky, rum,
+ * gin, brandy...) are "spirit"; then style words win (fortified and sweet
+ * wines are "dessert", sparkling whites "sparkling");
  * otherwise the color comes from Type, then Color, never from a style-only
  * Category such as "Dry". Orange wine has no type of its own here and is
  * filed under white. Nothing recognisable means "red", the add form's default.
@@ -279,6 +283,8 @@ export function resolveWineType(
 ): string {
   const all = [typeRaw, colorRaw, categoryRaw].filter(Boolean).join(" ").toLowerCase();
   if (!all) return "red";
+  // Spirits first: "brandy" or "liqueur" must not fall through to a wine.
+  if (SPIRIT_RE.test(all)) return "spirit";
   if (/fortified|sherry|madeira|dessert|sweet|sauternes|\bport\b/.test(all)) return "dessert";
   const color = colorOf(typeRaw) ?? colorOf(colorRaw) ?? colorOf(categoryRaw);
   if (SPARKLING_RE.test(all) && (color === null || color === "white")) return "sparkling";

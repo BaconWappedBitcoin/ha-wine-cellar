@@ -752,6 +752,7 @@ const WINE_TYPE_COLORS = {
     rosé: "#E8A0BF",
     sparkling: "#D4E09B",
     dessert: "#DAA520",
+    spirit: "#B5651D",
 };
 const WINE_TYPE_LABELS = {
     red: "Red",
@@ -759,7 +760,12 @@ const WINE_TYPE_LABELS = {
     rosé: "Rosé",
     sparkling: "Sparkling",
     dessert: "Dessert",
+    spirit: "Spirit",
 };
+// What the grape_variety field means for a bottle of this type.
+function grapeFieldLabel(type) {
+    return type === "spirit" ? "Style" : "Grape Variety";
+}
 // Every physical (row, col) grid slot in a cabinet, in display order,
 // skipping rows configured as bulk/box storage zones.
 function getRackSlots(cabinet) {
@@ -1861,6 +1867,7 @@ let CabinetGrid = class CabinetGrid extends i {
             "#E8A0BF": "#f5c0d8", // rosé → brighter pink
             "#D4E09B": "#e8f0b8", // sparkling → brighter green
             "#DAA520": "#f0c040", // dessert → brighter gold
+            "#B5651D": "#d98a3a", // spirit → brighter amber
         };
         return brightMap[hex] || hex;
     }
@@ -3830,7 +3837,7 @@ let WineDetailDialog = class WineDetailDialog extends i {
               @input=${(e) => this._updateEditField("country", e.target.value)} />
           </div>
           <div class="form-group">
-            <label>Grape Variety</label>
+            <label>${grapeFieldLabel(d.type)}</label>
             <input type="text" .value=${d.grape_variety}
               @input=${(e) => this._updateEditField("grape_variety", e.target.value)} />
           </div>
@@ -4105,7 +4112,7 @@ let WineDetailDialog = class WineDetailDialog extends i {
                 ? b `<div class="detail-item"><span class="detail-label">Country</span><span class="detail-value">${wine.country}</span></div>`
                 : A}
                   ${wine.grape_variety
-                ? b `<div class="detail-item"><span class="detail-label">Grape</span><span class="detail-value">${wine.grape_variety}</span></div>`
+                ? b `<div class="detail-item"><span class="detail-label">${wine.type === "spirit" ? "Style" : "Grape"}</span><span class="detail-value">${wine.grape_variety}</span></div>`
                 : A}
                   ${wine.price
                 ? b `<div class="detail-item"><span class="detail-label">${this.mode === "winelist" ? "Price" : "Purchase Price"}</span><span class="detail-value">${this.currency} ${wine.price.toFixed(2)}</span></div>`
@@ -5830,7 +5837,7 @@ let AddWineDialog = class AddWineDialog extends i {
         </div>
 
         <div class="form-group">
-          <label>Grape Variety</label>
+          <label>${grapeFieldLabel(this._wineData.type)}</label>
           <input
             type="text"
             .value=${this._wineData.grape_variety || ""}
@@ -6858,6 +6865,7 @@ let WineSearchBar = class WineSearchBar extends i {
             { id: "rosé", label: "Rosé" },
             { id: "sparkling", label: "Sparkling" },
             { id: "dessert", label: "Dessert" },
+            { id: "spirit", label: "Spirit" },
         ];
         return b `
       <div class="search-container">
@@ -9246,6 +9254,7 @@ function normalizeDate(raw) {
 const SPARKLING_RE = /spark|champ|prosecco|\bcava\b|cr[eé]mant|franciacorta|p[eé]t[- ]?nat|frizzante|\bsekt\b/;
 /** U+FFFD, left behind when a Windows-1252 file was decoded as UTF-8. */
 const REPLACEMENT_CHAR = String.fromCharCode(0xfffd);
+const SPIRIT_RE = /\bspirits?\b|whisk(?:e)?y|bourbon|scotch|\brum\b|\bgin\b|vodka|brandy|cognac|armagnac|calvados|tequila|mezcal|liqueur|grappa|eau[- ]de[- ]vie|schnapps|\bpisco\b/;
 function colorOf(raw) {
     if (!raw)
         return null;
@@ -9261,8 +9270,9 @@ function colorOf(raw) {
     return null;
 }
 /**
- * Cork Dork's wine type from Type / Color / Category. Style words win
- * (fortified and sweet wines are "dessert", sparkling whites "sparkling");
+ * Cork Dork's wine type from Type / Color / Category. Spirits (whisky, rum,
+ * gin, brandy...) are "spirit"; then style words win (fortified and sweet
+ * wines are "dessert", sparkling whites "sparkling");
  * otherwise the color comes from Type, then Color, never from a style-only
  * Category such as "Dry". Orange wine has no type of its own here and is
  * filed under white. Nothing recognisable means "red", the add form's default.
@@ -9271,6 +9281,9 @@ function resolveWineType(typeRaw, colorRaw, categoryRaw) {
     const all = [typeRaw, colorRaw, categoryRaw].filter(Boolean).join(" ").toLowerCase();
     if (!all)
         return "red";
+    // Spirits first: "brandy" or "liqueur" must not fall through to a wine.
+    if (SPIRIT_RE.test(all))
+        return "spirit";
     if (/fortified|sherry|madeira|dessert|sweet|sauternes|\bport\b/.test(all))
         return "dessert";
     const color = colorOf(typeRaw) ?? colorOf(colorRaw) ?? colorOf(categoryRaw);
@@ -10701,6 +10714,7 @@ let InventoryDialog = class InventoryDialog extends i {
             { id: "rosé", label: "Rosé" },
             { id: "sparkling", label: "Sparkling" },
             { id: "dessert", label: "Dessert" },
+            { id: "spirit", label: "Spirit" },
         ];
         const busy = this._importing || this._restoring || this._backingUp || this._serverBackingUp || this._serverRestoring;
         return b `

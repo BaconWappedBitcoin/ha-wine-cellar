@@ -2005,6 +2005,7 @@ export class InventoryDialog extends LitElement {
       { id: "rosé", label: "Rosé" },
       { id: "sparkling", label: "Sparkling" },
       { id: "dessert", label: "Dessert" },
+      { id: "spirit", label: "Spirit" },
     ];
 
     const busy = this._importing || this._restoring || this._backingUp || this._serverBackingUp || this._serverRestoring;
