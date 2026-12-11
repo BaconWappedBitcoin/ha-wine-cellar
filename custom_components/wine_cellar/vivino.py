@@ -201,7 +201,11 @@ class VivinoClient:
     # ── Vivino Mobile API (by-id lookup) ──────────────────────────────
 
     async def get_wine_by_id(
-        self, vivino_id: int, vintage: int | None = None
+        self,
+        vivino_id: int,
+        vintage: int | None = None,
+        language: str = "en",
+        fetch_extras: bool = True,
     ) -> dict[str, Any] | None:
         """Look up a wine directly by its Vivino wine id.
 
@@ -210,6 +214,15 @@ class VivinoClient:
         it's a lookup, not a search, so it only helps once `vivino_id` is
         already known. The mobile API itself has no price field, so the price
         is fetched separately from the public vintage page.
+
+        For many wines the mobile API has no grapes, style description or
+        food at all (`/vintages/{id}` comes back with an empty
+        `grape_composition` and `wine_facts`), while the HTML search page
+        does carry the style's grapes. With `fetch_extras` (interactive
+        refresh), missing grape/description/food are backfilled from the
+        search page — only from the result whose `vivino_id` is this wine.
+        Batch refresh passes `fetch_extras=False`, as it does for
+        `search_wine`, so it does not add a page per wine across the cellar.
         """
         session = async_get_clientsession(self._hass)
         try:
@@ -275,13 +288,50 @@ class VivinoClient:
 
         # The mobile API carries no price, so ask the public vintage page.
         # This is what stops an AI estimate being used for a wine Vivino can
-        # actually price.
-        priced = await self.get_vintage_price(vivino_id, vintage)
+        # actually price. The search-page backfill does not depend on it, so
+        # the two run concurrently.
+        needs_backfill = fetch_extras and not (
+            result["grape_variety"] and result["description"] and result["food_pairings"]
+        )
+        if needs_backfill:
+            priced, _ = await asyncio.gather(
+                self.get_vintage_price(vivino_id, vintage),
+                self._backfill_from_search(result, vivino_id, language),
+            )
+        else:
+            priced = await self.get_vintage_price(vivino_id, vintage)
         if priced:
             result["price"] = priced["price"]
             result["price_currency"] = priced["currency"]
 
         return result
+
+    async def _backfill_from_search(
+        self, result: dict[str, Any], vivino_id: int, language: str
+    ) -> None:
+        """Fill empty grape/description/food in `result` from the search page.
+
+        Only a search result with this exact `vivino_id` is used: Vivino
+        answers every query with *something*, and a near-miss would write
+        another wine's grapes onto this one. The vintage stays in the query
+        (it ranks the right wine into the five results that get parsed); the
+        id match is per wine, so any vintage of it would do.
+        """
+        if not (result.get("winery") or result.get("name")):
+            return
+        query = " ".join(
+            str(p) for p in (result.get("winery"), result.get("name"), result.get("vintage")) if p
+        )
+        for candidate in await self._search_vivino_html(query, language):
+            if candidate.get("vivino_id") != vivino_id:
+                continue
+            for key in ("grape_variety", "description", "food_pairings"):
+                if not result.get(key) and candidate.get(key):
+                    result[key] = candidate[key]
+            return
+        _LOGGER.debug(
+            "Vivino search page had no result with id %s for '%s'", vivino_id, query
+        )
 
     async def get_vintage_price(
         self, vivino_id: int, vintage: int | None = None
@@ -1079,13 +1129,19 @@ def _parse_vivino_html(html: str) -> list[dict[str, Any]]:
                         image_url = "https:" + image_url
                     break
 
-            # Extract grape variety
+            # Extract grape variety. Vivino writes each grape as
+            # {"id":92,"name":"Primitivo",...} — `id` first — so a pattern
+            # expecting `name` as the first key never matched anything. Accept
+            # either order, and keep every grape of a blend, not just the first.
             grape = ""
-            grape_match = re.search(
-                rf'"grapes":\[{{"name":"{_JSON_STR}"', segment
-            )
-            if grape_match:
-                grape = _json_text(grape_match.group(1))
+            grapes_match = re.search(r'"grapes":\[([^\]]*)\]', segment)
+            if grapes_match:
+                grape_names = re.findall(
+                    rf'\{{(?:"id":\d+,)?"name":"{_JSON_STR}"', grapes_match.group(1)
+                )
+                grape = ", ".join(
+                    dict.fromkeys(_json_text(g) for g in grape_names if g)
+                )
 
             # Extract ratings count
             ratings_count = None
@@ -1101,15 +1157,19 @@ def _parse_vivino_html(html: str) -> list[dict[str, Any]]:
                         break
 
             # Extract wine style description
+            # The pattern used to cap the body at 500 characters, so a longer
+            # style description (common) matched nothing and was dropped
+            # entirely. Match any JSON string; take the first one long enough
+            # to be a description rather than a placeholder.
             description = ""
-            desc_match = re.search(
-                r'"description":"([^"]{10,500})"', segment
-            )
-            if desc_match:
-                desc_text = desc_match.group(1).replace("\\n", " ").strip()
-                error_keywords = ("forbidden", "underage", "try searching", "page is blocked")
+            error_keywords = ("forbidden", "underage", "try searching", "page is blocked")
+            for desc_match in re.finditer(rf'"description":"{_JSON_STR}"', segment):
+                desc_text = " ".join(_json_text(desc_match.group(1)).split())
+                if len(desc_text) < 10:
+                    continue
                 if not any(kw in desc_text.lower() for kw in error_keywords):
                     description = desc_text
+                break
 
             # Extract food pairings
             food_pairings = ""

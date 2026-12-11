@@ -1047,7 +1047,9 @@ async def ws_refresh_wine(
     # pick the exact matching vintage rather than guess from search ranking.
     lookup = None
     if wine.get("vivino_id"):
-        lookup = await vivino.get_wine_by_id(wine["vivino_id"], wine.get("vintage"))
+        lookup = await vivino.get_wine_by_id(
+            wine["vivino_id"], wine.get("vintage"), language
+        )
 
     if not lookup:
         if not query:
@@ -1367,7 +1369,11 @@ async def ws_batch_refresh_vivino(
             # vintage list. Falls back to text search if that fails.
             lookup = None
             if wine.get("vivino_id"):
-                lookup = await vivino.get_wine_by_id(wine["vivino_id"], wine.get("vintage"))
+                # fetch_extras=False: no search-page backfill per wine, as with
+                # search_wine below. Individual refresh still does it.
+                lookup = await vivino.get_wine_by_id(
+                    wine["vivino_id"], wine.get("vintage"), language, fetch_extras=False
+                )
 
             if not lookup:
                 if not query:
