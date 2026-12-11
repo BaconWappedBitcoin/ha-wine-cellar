@@ -153,6 +153,7 @@ def _vivino_match_is_trustworthy(subject: dict[str, Any], lookup: dict[str, Any]
 # once written it makes every position calculation nonsense, so it is refused
 # at the edge rather than repaired later.
 _CABINET_LIMITS = {"rows": (1, 50), "cols": (1, 50), "depth": (1, 20)}
+_CABINET_LAYOUTS = ("auto", "new_line", "full_width")
 
 
 def _cabinet_shape_error(fields: dict[str, Any]) -> str | None:
@@ -165,6 +166,9 @@ def _cabinet_shape_error(fields: dict[str, Any]) -> str | None:
             return f"{key} must be a whole number"
         if not low <= value <= high:
             return f"{key} must be between {low} and {high}"
+
+    if "layout" in fields and fields["layout"] not in _CABINET_LAYOUTS:
+        return f"layout must be one of {', '.join(_CABINET_LAYOUTS)}"
 
     rows = fields.get("storage_rows")
     if rows is not None:

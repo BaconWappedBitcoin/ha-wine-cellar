@@ -54,7 +54,9 @@ export class CabinetGrid extends LitElement {
         border-radius: 8px;
         padding: 6px;
         position: relative;
-        overflow: hidden;
+        /* Wide racks scroll sideways rather than shrinking bottles to dots. */
+        overflow-x: auto;
+        overflow-y: hidden;
       }
 
       /* Blue LED glow effect */
@@ -78,6 +80,8 @@ export class CabinetGrid extends LitElement {
         gap: 2px;
         margin-bottom: 2px;
         position: relative;
+        /* Grow to fit the cells' minimum width so the shelf spans them all. */
+        min-width: min-content;
       }
 
       /* Scalloped shelf appearance */
@@ -102,7 +106,8 @@ export class CabinetGrid extends LitElement {
         cursor: pointer;
         transition: all 0.2s;
         position: relative;
-        min-width: 0;
+        /* A floor so a 50-column rack stays tappable; it scrolls instead. */
+        min-width: 18px;
         z-index: 1;
         container-type: inline-size;
       }

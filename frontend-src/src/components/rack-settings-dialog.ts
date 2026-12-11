@@ -1,6 +1,9 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { Cabinet, Wine, StorageRow, StorageRowType, STORAGE_ROW_TYPE_LABELS, BOX_SIZES } from "../models";
+import { Cabinet, Wine, StorageRow, StorageRowType, STORAGE_ROW_TYPE_LABELS, BOX_SIZES, CabinetLayout } from "../models";
+
+// Largest rack the editor offers; matches the backend's _CABINET_LIMITS.
+const MAX_GRID = 50;
 import { sharedStyles } from "../styles";
 
 type Mode = "list" | "add" | "edit" | "delete-confirm";
@@ -608,7 +611,7 @@ export class RackSettingsDialog extends LitElement {
 
   private _addRow() {
     const current = this._editCabinet.rows || 1;
-    if (current >= 20) return;
+    if (current >= MAX_GRID) return;
     this._editCabinet = { ...this._editCabinet, rows: current + 1 };
   }
 
@@ -623,7 +626,7 @@ export class RackSettingsDialog extends LitElement {
 
   private _addCol() {
     const current = this._editCabinet.cols || 1;
-    if (current >= 20) return;
+    if (current >= MAX_GRID) return;
     this._editCabinet = { ...this._editCabinet, cols: current + 1 };
   }
 
@@ -661,6 +664,7 @@ export class RackSettingsDialog extends LitElement {
           storage_rows: this._editStorageRows,
           order: this.cabinets.length,
           orientation: "vertical",
+          layout: this._editCabinet.layout || "auto",
         },
       });
       this._notifyUpdate();
@@ -698,6 +702,7 @@ export class RackSettingsDialog extends LitElement {
           bottom_zone_name: "",
           storage_rows: validStorageRows,
           orientation: "vertical",
+          layout: this._editCabinet.layout || "auto",
         },
       });
 
@@ -863,6 +868,22 @@ export class RackSettingsDialog extends LitElement {
           />
         </div>
 
+        <div class="form-group">
+          <label>Position on the card</label>
+          <select
+            .value=${this._editCabinet.layout || "auto"}
+            @change=${(e: Event) =>
+              (this._editCabinet = {
+                ...this._editCabinet,
+                layout: (e.target as HTMLSelectElement).value as CabinetLayout,
+              })}
+          >
+            <option value="auto">Automatic: next to the previous rack when there is room</option>
+            <option value="new_line">Start on a new line</option>
+            <option value="full_width">Full width: a line of its own</option>
+          </select>
+        </div>
+
         <!-- Grid Editor -->
         <div class="grid-editor">
           <div class="grid-editor-title">Grid Layout</div>
@@ -874,7 +895,7 @@ export class RackSettingsDialog extends LitElement {
               <div class="stepper">
                 <button class="stepper-btn" @click=${this._removeRow} ?disabled=${numRows <= 1}>−</button>
                 <span class="stepper-value">${numRows}</span>
-                <button class="stepper-btn" @click=${this._addRow} ?disabled=${numRows >= 20}>+</button>
+                <button class="stepper-btn" @click=${this._addRow} ?disabled=${numRows >= MAX_GRID}>+</button>
               </div>
             </div>
             <div class="stepper-wrap">
@@ -882,7 +903,7 @@ export class RackSettingsDialog extends LitElement {
               <div class="stepper">
                 <button class="stepper-btn" @click=${this._removeCol} ?disabled=${numCols <= 1}>−</button>
                 <span class="stepper-value">${numCols}</span>
-                <button class="stepper-btn" @click=${this._addCol} ?disabled=${numCols >= 20}>+</button>
+                <button class="stepper-btn" @click=${this._addCol} ?disabled=${numCols >= MAX_GRID}>+</button>
               </div>
             </div>
             <div class="stepper-wrap">
