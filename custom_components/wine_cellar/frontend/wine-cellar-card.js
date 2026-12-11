@@ -2311,7 +2311,9 @@ CabinetGrid.styles = [
         border-radius: 8px;
         padding: 6px;
         position: relative;
-        overflow: hidden;
+        /* Wide racks scroll sideways rather than shrinking bottles to dots. */
+        overflow-x: auto;
+        overflow-y: hidden;
       }
 
       /* Blue LED glow effect */
@@ -2335,6 +2337,8 @@ CabinetGrid.styles = [
         gap: 2px;
         margin-bottom: 2px;
         position: relative;
+        /* Grow to fit the cells' minimum width so the shelf spans them all. */
+        min-width: min-content;
       }
 
       /* Scalloped shelf appearance */
@@ -2359,7 +2363,8 @@ CabinetGrid.styles = [
         cursor: pointer;
         transition: all 0.2s;
         position: relative;
-        min-width: 0;
+        /* A floor so a 50-column rack stays tappable; it scrolls instead. */
+        min-width: 18px;
         z-index: 1;
         container-type: inline-size;
       }
@@ -7027,6 +7032,8 @@ WineSearchBar = __decorate([
 ], WineSearchBar);
 
 var RackSettingsDialog_1;
+// Largest rack the editor offers; matches the backend's _CABINET_LIMITS.
+const MAX_GRID = 50;
 let RackSettingsDialog = RackSettingsDialog_1 = class RackSettingsDialog extends i {
     constructor() {
         super(...arguments);
@@ -7194,7 +7201,7 @@ let RackSettingsDialog = RackSettingsDialog_1 = class RackSettingsDialog extends
     }
     _addRow() {
         const current = this._editCabinet.rows || 1;
-        if (current >= 20)
+        if (current >= MAX_GRID)
             return;
         this._editCabinet = { ...this._editCabinet, rows: current + 1 };
     }
@@ -7209,7 +7216,7 @@ let RackSettingsDialog = RackSettingsDialog_1 = class RackSettingsDialog extends
     }
     _addCol() {
         const current = this._editCabinet.cols || 1;
-        if (current >= 20)
+        if (current >= MAX_GRID)
             return;
         this._editCabinet = { ...this._editCabinet, cols: current + 1 };
     }
@@ -7247,6 +7254,7 @@ let RackSettingsDialog = RackSettingsDialog_1 = class RackSettingsDialog extends
                     storage_rows: this._editStorageRows,
                     order: this.cabinets.length,
                     orientation: "vertical",
+                    layout: this._editCabinet.layout || "auto",
                 },
             });
             this._notifyUpdate();
@@ -7281,6 +7289,7 @@ let RackSettingsDialog = RackSettingsDialog_1 = class RackSettingsDialog extends
                     bottom_zone_name: "",
                     storage_rows: validStorageRows,
                     orientation: "vertical",
+                    layout: this._editCabinet.layout || "auto",
                 },
             });
             for (const wine of displaced) {
@@ -7441,6 +7450,21 @@ let RackSettingsDialog = RackSettingsDialog_1 = class RackSettingsDialog extends
           />
         </div>
 
+        <div class="form-group">
+          <label>Position on the card</label>
+          <select
+            .value=${this._editCabinet.layout || "auto"}
+            @change=${(e) => (this._editCabinet = {
+            ...this._editCabinet,
+            layout: e.target.value,
+        })}
+          >
+            <option value="auto">Automatic: next to the previous rack when there is room</option>
+            <option value="new_line">Start on a new line</option>
+            <option value="full_width">Full width: a line of its own</option>
+          </select>
+        </div>
+
         <!-- Grid Editor -->
         <div class="grid-editor">
           <div class="grid-editor-title">Grid Layout</div>
@@ -7452,7 +7476,7 @@ let RackSettingsDialog = RackSettingsDialog_1 = class RackSettingsDialog extends
               <div class="stepper">
                 <button class="stepper-btn" @click=${this._removeRow} ?disabled=${numRows <= 1}>−</button>
                 <span class="stepper-value">${numRows}</span>
-                <button class="stepper-btn" @click=${this._addRow} ?disabled=${numRows >= 20}>+</button>
+                <button class="stepper-btn" @click=${this._addRow} ?disabled=${numRows >= MAX_GRID}>+</button>
               </div>
             </div>
             <div class="stepper-wrap">
@@ -7460,7 +7484,7 @@ let RackSettingsDialog = RackSettingsDialog_1 = class RackSettingsDialog extends
               <div class="stepper">
                 <button class="stepper-btn" @click=${this._removeCol} ?disabled=${numCols <= 1}>−</button>
                 <span class="stepper-value">${numCols}</span>
-                <button class="stepper-btn" @click=${this._addCol} ?disabled=${numCols >= 20}>+</button>
+                <button class="stepper-btn" @click=${this._addCol} ?disabled=${numCols >= MAX_GRID}>+</button>
               </div>
             </div>
             <div class="stepper-wrap">
@@ -11753,6 +11777,14 @@ VivinoAiSettingsDialog = __decorate([
 // on how often it may do so at all.
 const REFRESH_DEBOUNCE_MS = 400;
 const REFRESH_MIN_INTERVAL_MS = 3000;
+// CSS placement for a rack's chosen position on the card.
+function cabinetPlacement(cab) {
+    if (cab.layout === "full_width")
+        return "grid-column: 1 / -1;";
+    if (cab.layout === "new_line")
+        return "grid-column-start: 1;";
+    return "";
+}
 let WineCellarCard = class WineCellarCard extends i {
     constructor() {
         super(...arguments);
@@ -11844,6 +11876,11 @@ let WineCellarCard = class WineCellarCard extends i {
         this._zoneSorting = false;
     }
     setConfig(config) {
+        // Home Assistant shows a thrown error as a config error on the card.
+        const perRow = config.cabinets_per_row;
+        if (perRow !== undefined && (!Number.isInteger(perRow) || perRow < 1 || perRow > 12)) {
+            throw new Error("cabinets_per_row must be a whole number from 1 to 12");
+        }
         this._config = config;
     }
     static getConfigElement() {
@@ -13606,10 +13643,11 @@ let WineCellarCard = class WineCellarCard extends i {
         ` : A}
         ${showGrid
             ? b `
-              <div class="cabinets-row">
+              <div class="cabinets-row" style=${this._cabinetColumnsStyle()}>
                 ${this._activeTab === "all"
                 ? this._cabinets.map((cab) => b `
                         <cabinet-grid
+                          style=${cabinetPlacement(cab)}
                           .cabinet=${cab}
                           .wines=${this._getCabinetWines(cab.id)}
                           .highlightWineId=${this._highlightWineId}
@@ -14439,6 +14477,12 @@ let WineCellarCard = class WineCellarCard extends i {
       </ha-card>
     `;
     }
+    // Inline custom property that fixes the racks-per-line count, or "" to
+    // keep the responsive default (setConfig has validated it).
+    _cabinetColumnsStyle() {
+        const n = this._config?.cabinets_per_row;
+        return n === undefined ? "" : `--wc-cabinet-columns: repeat(${n}, minmax(0, 1fr));`;
+    }
     getCardSize() {
         return 6;
     }
@@ -14567,9 +14611,16 @@ WineCellarCard.styles = [
 
       .cabinets-row {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        grid-template-columns: var(--wc-cabinet-columns, repeat(auto-fit, minmax(200px, 1fr)));
         gap: 12px;
         padding: 12px 16px 16px;
+      }
+
+      /* A wide rack scrolls inside its own frame instead of widening the
+         whole column (grid items otherwise refuse to shrink below their
+         content). */
+      .cabinets-row > cabinet-grid {
+        min-width: 0;
       }
 
       .wine-list {
@@ -14822,7 +14873,7 @@ WineCellarCard.styles = [
       /* Tablet: 2 cabinets side by side */
       @media (min-width: 600px) and (max-width: 1023px) {
         .cabinets-row {
-          grid-template-columns: repeat(2, 1fr);
+          grid-template-columns: var(--wc-cabinet-columns, repeat(2, 1fr));
           gap: 12px;
         }
       }
@@ -14830,7 +14881,7 @@ WineCellarCard.styles = [
       /* Desktop: all cabinets side by side */
       @media (min-width: 1024px) {
         .cabinets-row {
-          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+          grid-template-columns: var(--wc-cabinet-columns, repeat(auto-fit, minmax(280px, 1fr)));
           gap: 16px;
         }
       }
