@@ -1,4 +1,4 @@
-import { Cabinet, Wine, WINE_TYPE_LABELS, WineType } from "../models";
+import { Cabinet, Wine, wineTypeLabel, WineType } from "../models";
 import { drinkByYear, normalizeText } from "./search";
 import {
   Container,
@@ -229,7 +229,7 @@ function findOutliers(
     if (!moves.length) continue;
 
     const label = containerLabel(here.container, cabinets);
-    const typeName = WINE_TYPE_LABELS[dom.type] || dom.type;
+    const typeName = wineTypeLabel(dom.type);
     out.push({
       id: `outlier:${ck}:${dom.type}`,
       kind: "outlier",

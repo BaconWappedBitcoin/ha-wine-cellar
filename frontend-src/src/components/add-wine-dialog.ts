@@ -6,7 +6,8 @@ import {
   BarcodeLookupResult,
   StorageRow,
   WineType,
-  WINE_TYPE_LABELS,
+  WINE_TYPES,
+  wineTypeLabel,
   grapeFieldLabel,
   rowWidth,
 } from "../models";
@@ -1234,7 +1235,7 @@ export class AddWineDialog extends LitElement {
               @change=${(e: Event) =>
                 this._updateField("type", (e.target as HTMLSelectElement).value)}
             >
-              ${(Object.entries(WINE_TYPE_LABELS) as [WineType, string][]).map(
+              ${WINE_TYPES.map((type) => [type, wineTypeLabel(type)] as [WineType, string]).map(
                 ([value, label]) =>
                   html`<option value=${value} ?selected=${(this._wineData.type || "red") === value}>${label}</option>`
               )}
@@ -1641,7 +1642,7 @@ export class AddWineDialog extends LitElement {
           <div class="summary-row">
             <span class="summary-label">Type</span>
             <span class="summary-value">
-              ${WINE_TYPE_LABELS[(this._wineData.type as WineType) || "red"]}
+              ${wineTypeLabel(this._wineData.type || "red")}
             </span>
           </div>
           ${this.buyListMode

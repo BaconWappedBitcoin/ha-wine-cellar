@@ -32,7 +32,7 @@ typeof SuppressedError === "function" ? SuppressedError : function (error, suppr
  * Copyright 2019 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const t$2=globalThis,e$2=t$2.ShadowRoot&&(void 0===t$2.ShadyCSS||t$2.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,s$2=Symbol(),o$4=new WeakMap;let n$3 = class n{constructor(t,e,o){if(this._$cssResult$=true,o!==s$2)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=t,this.t=e;}get styleSheet(){let t=this.o;const s=this.t;if(e$2&&void 0===t){const e=void 0!==s&&1===s.length;e&&(t=o$4.get(s)),void 0===t&&((this.o=t=new CSSStyleSheet).replaceSync(this.cssText),e&&o$4.set(s,t));}return t}toString(){return this.cssText}};const r$4=t=>new n$3("string"==typeof t?t:t+"",void 0,s$2),i$3=(t,...e)=>{const o=1===t.length?t[0]:e.reduce((e,s,o)=>e+(t=>{if(true===t._$cssResult$)return t.cssText;if("number"==typeof t)return t;throw Error("Value passed to 'css' function must be a 'css' function result: "+t+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(s)+t[o+1],t[0]);return new n$3(o,t,s$2)},S$1=(s,o)=>{if(e$2)s.adoptedStyleSheets=o.map(t=>t instanceof CSSStyleSheet?t:t.styleSheet);else for(const e of o){const o=document.createElement("style"),n=t$2.litNonce;void 0!==n&&o.setAttribute("nonce",n),o.textContent=e.cssText,s.appendChild(o);}},c$2=e$2?t=>t:t=>t instanceof CSSStyleSheet?(t=>{let e="";for(const s of t.cssRules)e+=s.cssText;return r$4(e)})(t):t;
+const t$3=globalThis,e$2=t$3.ShadowRoot&&(void 0===t$3.ShadyCSS||t$3.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,s$2=Symbol(),o$4=new WeakMap;let n$3 = class n{constructor(t,e,o){if(this._$cssResult$=true,o!==s$2)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=t,this.t=e;}get styleSheet(){let t=this.o;const s=this.t;if(e$2&&void 0===t){const e=void 0!==s&&1===s.length;e&&(t=o$4.get(s)),void 0===t&&((this.o=t=new CSSStyleSheet).replaceSync(this.cssText),e&&o$4.set(s,t));}return t}toString(){return this.cssText}};const r$4=t=>new n$3("string"==typeof t?t:t+"",void 0,s$2),i$3=(t,...e)=>{const o=1===t.length?t[0]:e.reduce((e,s,o)=>e+(t=>{if(true===t._$cssResult$)return t.cssText;if("number"==typeof t)return t;throw Error("Value passed to 'css' function must be a 'css' function result: "+t+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(s)+t[o+1],t[0]);return new n$3(o,t,s$2)},S$1=(s,o)=>{if(e$2)s.adoptedStyleSheets=o.map(t=>t instanceof CSSStyleSheet?t:t.styleSheet);else for(const e of o){const o=document.createElement("style"),n=t$3.litNonce;void 0!==n&&o.setAttribute("nonce",n),o.textContent=e.cssText,s.appendChild(o);}},c$2=e$2?t=>t:t=>t instanceof CSSStyleSheet?(t=>{let e="";for(const s of t.cssRules)e+=s.cssText;return r$4(e)})(t):t;
 
 /**
  * @license
@@ -45,7 +45,7 @@ const t$2=globalThis,e$2=t$2.ShadowRoot&&(void 0===t$2.ShadyCSS||t$2.ShadyCSS.na
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const t$1=globalThis,i$1=t=>t,s$1=t$1.trustedTypes,e=s$1?s$1.createPolicy("lit-html",{createHTML:t=>t}):void 0,h="$lit$",o$2=`lit$${Math.random().toFixed(9).slice(2)}$`,n$1="?"+o$2,r$2=`<${n$1}>`,l=document,c=()=>l.createComment(""),a=t=>null===t||"object"!=typeof t&&"function"!=typeof t,u=Array.isArray,d=t=>u(t)||"function"==typeof t?.[Symbol.iterator],f="[ \t\n\f\r]",v=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,_=/-->/g,m=/>/g,p=RegExp(`>|${f}(?:([^\\s"'>=/]+)(${f}*=${f}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,"g"),g=/'/g,$=/"/g,y=/^(?:script|style|textarea|title)$/i,x=t=>(i,...s)=>({_$litType$:t,strings:i,values:s}),b=x(1),E=Symbol.for("lit-noChange"),A=Symbol.for("lit-nothing"),C=new WeakMap,P=l.createTreeWalker(l,129);function V(t,i){if(!u(t)||!t.hasOwnProperty("raw"))throw Error("invalid template strings array");return void 0!==e?e.createHTML(i):i}const N=(t,i)=>{const s=t.length-1,e=[];let n,l=2===i?"<svg>":3===i?"<math>":"",c=v;for(let i=0;i<s;i++){const s=t[i];let a,u,d=-1,f=0;for(;f<s.length&&(c.lastIndex=f,u=c.exec(s),null!==u);)f=c.lastIndex,c===v?"!--"===u[1]?c=_:void 0!==u[1]?c=m:void 0!==u[2]?(y.test(u[2])&&(n=RegExp("</"+u[2],"g")),c=p):void 0!==u[3]&&(c=p):c===p?">"===u[0]?(c=n??v,d=-1):void 0===u[1]?d=-2:(d=c.lastIndex-u[2].length,a=u[1],c=void 0===u[3]?p:'"'===u[3]?$:g):c===$||c===g?c=p:c===_||c===m?c=v:(c=p,n=void 0);const x=c===p&&t[i+1].startsWith("/>")?" ":"";l+=c===v?s+r$2:d>=0?(e.push(a),s.slice(0,d)+h+s.slice(d)+o$2+x):s+o$2+(-2===d?i:x);}return [V(t,l+(t[s]||"<?>")+(2===i?"</svg>":3===i?"</math>":"")),e]};class S{constructor({strings:t,_$litType$:i},e){let r;this.parts=[];let l=0,a=0;const u=t.length-1,d=this.parts,[f,v]=N(t,i);if(this.el=S.createElement(f,e),P.currentNode=this.el.content,2===i||3===i){const t=this.el.content.firstChild;t.replaceWith(...t.childNodes);}for(;null!==(r=P.nextNode())&&d.length<u;){if(1===r.nodeType){if(r.hasAttributes())for(const t of r.getAttributeNames())if(t.endsWith(h)){const i=v[a++],s=r.getAttribute(t).split(o$2),e=/([.?@])?(.*)/.exec(i);d.push({type:1,index:l,name:e[2],strings:s,ctor:"."===e[1]?I:"?"===e[1]?L:"@"===e[1]?z:H}),r.removeAttribute(t);}else t.startsWith(o$2)&&(d.push({type:6,index:l}),r.removeAttribute(t));if(y.test(r.tagName)){const t=r.textContent.split(o$2),i=t.length-1;if(i>0){r.textContent=s$1?s$1.emptyScript:"";for(let s=0;s<i;s++)r.append(t[s],c()),P.nextNode(),d.push({type:2,index:++l});r.append(t[i],c());}}}else if(8===r.nodeType)if(r.data===n$1)d.push({type:2,index:l});else {let t=-1;for(;-1!==(t=r.data.indexOf(o$2,t+1));)d.push({type:7,index:l}),t+=o$2.length-1;}l++;}}static createElement(t,i){const s=l.createElement("template");return s.innerHTML=t,s}}function M(t,i,s=t,e){if(i===E)return i;let h=void 0!==e?s._$Co?.[e]:s._$Cl;const o=a(i)?void 0:i._$litDirective$;return h?.constructor!==o&&(h?._$AO?.(false),void 0===o?h=void 0:(h=new o(t),h._$AT(t,s,e)),void 0!==e?(s._$Co??=[])[e]=h:s._$Cl=h),void 0!==h&&(i=M(t,h._$AS(t,i.values),h,e)),i}class R{constructor(t,i){this._$AV=[],this._$AN=void 0,this._$AD=t,this._$AM=i;}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(t){const{el:{content:i},parts:s}=this._$AD,e=(t?.creationScope??l).importNode(i,true);P.currentNode=e;let h=P.nextNode(),o=0,n=0,r=s[0];for(;void 0!==r;){if(o===r.index){let i;2===r.type?i=new k(h,h.nextSibling,this,t):1===r.type?i=new r.ctor(h,r.name,r.strings,this,t):6===r.type&&(i=new Z(h,this,t)),this._$AV.push(i),r=s[++n];}o!==r?.index&&(h=P.nextNode(),o++);}return P.currentNode=l,e}p(t){let i=0;for(const s of this._$AV) void 0!==s&&(void 0!==s.strings?(s._$AI(t,s,i),i+=s.strings.length-2):s._$AI(t[i])),i++;}}class k{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(t,i,s,e){this.type=2,this._$AH=A,this._$AN=void 0,this._$AA=t,this._$AB=i,this._$AM=s,this.options=e,this._$Cv=e?.isConnected??true;}get parentNode(){let t=this._$AA.parentNode;const i=this._$AM;return void 0!==i&&11===t?.nodeType&&(t=i.parentNode),t}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(t,i=this){t=M(this,t,i),a(t)?t===A||null==t||""===t?(this._$AH!==A&&this._$AR(),this._$AH=A):t!==this._$AH&&t!==E&&this._(t):void 0!==t._$litType$?this.$(t):void 0!==t.nodeType?this.T(t):d(t)?this.k(t):this._(t);}O(t){return this._$AA.parentNode.insertBefore(t,this._$AB)}T(t){this._$AH!==t&&(this._$AR(),this._$AH=this.O(t));}_(t){this._$AH!==A&&a(this._$AH)?this._$AA.nextSibling.data=t:this.T(l.createTextNode(t)),this._$AH=t;}$(t){const{values:i,_$litType$:s}=t,e="number"==typeof s?this._$AC(t):(void 0===s.el&&(s.el=S.createElement(V(s.h,s.h[0]),this.options)),s);if(this._$AH?._$AD===e)this._$AH.p(i);else {const t=new R(e,this),s=t.u(this.options);t.p(i),this.T(s),this._$AH=t;}}_$AC(t){let i=C.get(t.strings);return void 0===i&&C.set(t.strings,i=new S(t)),i}k(t){u(this._$AH)||(this._$AH=[],this._$AR());const i=this._$AH;let s,e=0;for(const h of t)e===i.length?i.push(s=new k(this.O(c()),this.O(c()),this,this.options)):s=i[e],s._$AI(h),e++;e<i.length&&(this._$AR(s&&s._$AB.nextSibling,e),i.length=e);}_$AR(t=this._$AA.nextSibling,s){for(this._$AP?.(false,true,s);t!==this._$AB;){const s=i$1(t).nextSibling;i$1(t).remove(),t=s;}}setConnected(t){ void 0===this._$AM&&(this._$Cv=t,this._$AP?.(t));}}class H{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(t,i,s,e,h){this.type=1,this._$AH=A,this._$AN=void 0,this.element=t,this.name=i,this._$AM=e,this.options=h,s.length>2||""!==s[0]||""!==s[1]?(this._$AH=Array(s.length-1).fill(new String),this.strings=s):this._$AH=A;}_$AI(t,i=this,s,e){const h=this.strings;let o=false;if(void 0===h)t=M(this,t,i,0),o=!a(t)||t!==this._$AH&&t!==E,o&&(this._$AH=t);else {const e=t;let n,r;for(t=h[0],n=0;n<h.length-1;n++)r=M(this,e[s+n],i,n),r===E&&(r=this._$AH[n]),o||=!a(r)||r!==this._$AH[n],r===A?t=A:t!==A&&(t+=(r??"")+h[n+1]),this._$AH[n]=r;}o&&!e&&this.j(t);}j(t){t===A?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,t??"");}}class I extends H{constructor(){super(...arguments),this.type=3;}j(t){this.element[this.name]=t===A?void 0:t;}}class L extends H{constructor(){super(...arguments),this.type=4;}j(t){this.element.toggleAttribute(this.name,!!t&&t!==A);}}class z extends H{constructor(t,i,s,e,h){super(t,i,s,e,h),this.type=5;}_$AI(t,i=this){if((t=M(this,t,i,0)??A)===E)return;const s=this._$AH,e=t===A&&s!==A||t.capture!==s.capture||t.once!==s.once||t.passive!==s.passive,h=t!==A&&(s===A||e);e&&this.element.removeEventListener(this.name,this,s),h&&this.element.addEventListener(this.name,this,t),this._$AH=t;}handleEvent(t){"function"==typeof this._$AH?this._$AH.call(this.options?.host??this.element,t):this._$AH.handleEvent(t);}}class Z{constructor(t,i,s){this.element=t,this.type=6,this._$AN=void 0,this._$AM=i,this.options=s;}get _$AU(){return this._$AM._$AU}_$AI(t){M(this,t);}}const B=t$1.litHtmlPolyfillSupport;B?.(S,k),(t$1.litHtmlVersions??=[]).push("3.3.2");const D=(t,i,s)=>{const e=s?.renderBefore??i;let h=e._$litPart$;if(void 0===h){const t=s?.renderBefore??null;e._$litPart$=h=new k(i.insertBefore(c(),t),t,void 0,s??{});}return h._$AI(t),h};
+const t$2=globalThis,i$1=t=>t,s$1=t$2.trustedTypes,e=s$1?s$1.createPolicy("lit-html",{createHTML:t=>t}):void 0,h="$lit$",o$2=`lit$${Math.random().toFixed(9).slice(2)}$`,n$1="?"+o$2,r$2=`<${n$1}>`,l=document,c=()=>l.createComment(""),a=t=>null===t||"object"!=typeof t&&"function"!=typeof t,u=Array.isArray,d=t=>u(t)||"function"==typeof t?.[Symbol.iterator],f="[ \t\n\f\r]",v=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,_=/-->/g,m=/>/g,p=RegExp(`>|${f}(?:([^\\s"'>=/]+)(${f}*=${f}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,"g"),g=/'/g,$=/"/g,y=/^(?:script|style|textarea|title)$/i,x=t=>(i,...s)=>({_$litType$:t,strings:i,values:s}),b=x(1),E=Symbol.for("lit-noChange"),A=Symbol.for("lit-nothing"),C=new WeakMap,P=l.createTreeWalker(l,129);function V(t,i){if(!u(t)||!t.hasOwnProperty("raw"))throw Error("invalid template strings array");return void 0!==e?e.createHTML(i):i}const N=(t,i)=>{const s=t.length-1,e=[];let n,l=2===i?"<svg>":3===i?"<math>":"",c=v;for(let i=0;i<s;i++){const s=t[i];let a,u,d=-1,f=0;for(;f<s.length&&(c.lastIndex=f,u=c.exec(s),null!==u);)f=c.lastIndex,c===v?"!--"===u[1]?c=_:void 0!==u[1]?c=m:void 0!==u[2]?(y.test(u[2])&&(n=RegExp("</"+u[2],"g")),c=p):void 0!==u[3]&&(c=p):c===p?">"===u[0]?(c=n??v,d=-1):void 0===u[1]?d=-2:(d=c.lastIndex-u[2].length,a=u[1],c=void 0===u[3]?p:'"'===u[3]?$:g):c===$||c===g?c=p:c===_||c===m?c=v:(c=p,n=void 0);const x=c===p&&t[i+1].startsWith("/>")?" ":"";l+=c===v?s+r$2:d>=0?(e.push(a),s.slice(0,d)+h+s.slice(d)+o$2+x):s+o$2+(-2===d?i:x);}return [V(t,l+(t[s]||"<?>")+(2===i?"</svg>":3===i?"</math>":"")),e]};class S{constructor({strings:t,_$litType$:i},e){let r;this.parts=[];let l=0,a=0;const u=t.length-1,d=this.parts,[f,v]=N(t,i);if(this.el=S.createElement(f,e),P.currentNode=this.el.content,2===i||3===i){const t=this.el.content.firstChild;t.replaceWith(...t.childNodes);}for(;null!==(r=P.nextNode())&&d.length<u;){if(1===r.nodeType){if(r.hasAttributes())for(const t of r.getAttributeNames())if(t.endsWith(h)){const i=v[a++],s=r.getAttribute(t).split(o$2),e=/([.?@])?(.*)/.exec(i);d.push({type:1,index:l,name:e[2],strings:s,ctor:"."===e[1]?I:"?"===e[1]?L:"@"===e[1]?z:H}),r.removeAttribute(t);}else t.startsWith(o$2)&&(d.push({type:6,index:l}),r.removeAttribute(t));if(y.test(r.tagName)){const t=r.textContent.split(o$2),i=t.length-1;if(i>0){r.textContent=s$1?s$1.emptyScript:"";for(let s=0;s<i;s++)r.append(t[s],c()),P.nextNode(),d.push({type:2,index:++l});r.append(t[i],c());}}}else if(8===r.nodeType)if(r.data===n$1)d.push({type:2,index:l});else {let t=-1;for(;-1!==(t=r.data.indexOf(o$2,t+1));)d.push({type:7,index:l}),t+=o$2.length-1;}l++;}}static createElement(t,i){const s=l.createElement("template");return s.innerHTML=t,s}}function M(t,i,s=t,e){if(i===E)return i;let h=void 0!==e?s._$Co?.[e]:s._$Cl;const o=a(i)?void 0:i._$litDirective$;return h?.constructor!==o&&(h?._$AO?.(false),void 0===o?h=void 0:(h=new o(t),h._$AT(t,s,e)),void 0!==e?(s._$Co??=[])[e]=h:s._$Cl=h),void 0!==h&&(i=M(t,h._$AS(t,i.values),h,e)),i}class R{constructor(t,i){this._$AV=[],this._$AN=void 0,this._$AD=t,this._$AM=i;}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(t){const{el:{content:i},parts:s}=this._$AD,e=(t?.creationScope??l).importNode(i,true);P.currentNode=e;let h=P.nextNode(),o=0,n=0,r=s[0];for(;void 0!==r;){if(o===r.index){let i;2===r.type?i=new k(h,h.nextSibling,this,t):1===r.type?i=new r.ctor(h,r.name,r.strings,this,t):6===r.type&&(i=new Z(h,this,t)),this._$AV.push(i),r=s[++n];}o!==r?.index&&(h=P.nextNode(),o++);}return P.currentNode=l,e}p(t){let i=0;for(const s of this._$AV) void 0!==s&&(void 0!==s.strings?(s._$AI(t,s,i),i+=s.strings.length-2):s._$AI(t[i])),i++;}}class k{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(t,i,s,e){this.type=2,this._$AH=A,this._$AN=void 0,this._$AA=t,this._$AB=i,this._$AM=s,this.options=e,this._$Cv=e?.isConnected??true;}get parentNode(){let t=this._$AA.parentNode;const i=this._$AM;return void 0!==i&&11===t?.nodeType&&(t=i.parentNode),t}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(t,i=this){t=M(this,t,i),a(t)?t===A||null==t||""===t?(this._$AH!==A&&this._$AR(),this._$AH=A):t!==this._$AH&&t!==E&&this._(t):void 0!==t._$litType$?this.$(t):void 0!==t.nodeType?this.T(t):d(t)?this.k(t):this._(t);}O(t){return this._$AA.parentNode.insertBefore(t,this._$AB)}T(t){this._$AH!==t&&(this._$AR(),this._$AH=this.O(t));}_(t){this._$AH!==A&&a(this._$AH)?this._$AA.nextSibling.data=t:this.T(l.createTextNode(t)),this._$AH=t;}$(t){const{values:i,_$litType$:s}=t,e="number"==typeof s?this._$AC(t):(void 0===s.el&&(s.el=S.createElement(V(s.h,s.h[0]),this.options)),s);if(this._$AH?._$AD===e)this._$AH.p(i);else {const t=new R(e,this),s=t.u(this.options);t.p(i),this.T(s),this._$AH=t;}}_$AC(t){let i=C.get(t.strings);return void 0===i&&C.set(t.strings,i=new S(t)),i}k(t){u(this._$AH)||(this._$AH=[],this._$AR());const i=this._$AH;let s,e=0;for(const h of t)e===i.length?i.push(s=new k(this.O(c()),this.O(c()),this,this.options)):s=i[e],s._$AI(h),e++;e<i.length&&(this._$AR(s&&s._$AB.nextSibling,e),i.length=e);}_$AR(t=this._$AA.nextSibling,s){for(this._$AP?.(false,true,s);t!==this._$AB;){const s=i$1(t).nextSibling;i$1(t).remove(),t=s;}}setConnected(t){ void 0===this._$AM&&(this._$Cv=t,this._$AP?.(t));}}class H{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(t,i,s,e,h){this.type=1,this._$AH=A,this._$AN=void 0,this.element=t,this.name=i,this._$AM=e,this.options=h,s.length>2||""!==s[0]||""!==s[1]?(this._$AH=Array(s.length-1).fill(new String),this.strings=s):this._$AH=A;}_$AI(t,i=this,s,e){const h=this.strings;let o=false;if(void 0===h)t=M(this,t,i,0),o=!a(t)||t!==this._$AH&&t!==E,o&&(this._$AH=t);else {const e=t;let n,r;for(t=h[0],n=0;n<h.length-1;n++)r=M(this,e[s+n],i,n),r===E&&(r=this._$AH[n]),o||=!a(r)||r!==this._$AH[n],r===A?t=A:t!==A&&(t+=(r??"")+h[n+1]),this._$AH[n]=r;}o&&!e&&this.j(t);}j(t){t===A?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,t??"");}}class I extends H{constructor(){super(...arguments),this.type=3;}j(t){this.element[this.name]=t===A?void 0:t;}}class L extends H{constructor(){super(...arguments),this.type=4;}j(t){this.element.toggleAttribute(this.name,!!t&&t!==A);}}class z extends H{constructor(t,i,s,e,h){super(t,i,s,e,h),this.type=5;}_$AI(t,i=this){if((t=M(this,t,i,0)??A)===E)return;const s=this._$AH,e=t===A&&s!==A||t.capture!==s.capture||t.once!==s.once||t.passive!==s.passive,h=t!==A&&(s===A||e);e&&this.element.removeEventListener(this.name,this,s),h&&this.element.addEventListener(this.name,this,t),this._$AH=t;}handleEvent(t){"function"==typeof this._$AH?this._$AH.call(this.options?.host??this.element,t):this._$AH.handleEvent(t);}}class Z{constructor(t,i,s){this.element=t,this.type=6,this._$AN=void 0,this._$AM=i,this.options=s;}get _$AU(){return this._$AM._$AU}_$AI(t){M(this,t);}}const B=t$2.litHtmlPolyfillSupport;B?.(S,k),(t$2.litHtmlVersions??=[]).push("3.3.2");const D=(t,i,s)=>{const e=s?.renderBefore??i;let h=e._$litPart$;if(void 0===h){const t=s?.renderBefore??null;e._$litPart$=h=new k(i.insertBefore(c(),t),t,void 0,s??{});}return h._$AI(t),h};
 
 /**
  * @license
@@ -58,7 +58,7 @@ const t$1=globalThis,i$1=t=>t,s$1=t$1.trustedTypes,e=s$1?s$1.createPolicy("lit-h
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const t=t=>(e,o)=>{ void 0!==o?o.addInitializer(()=>{customElements.define(t,e);}):customElements.define(t,e);};
+const t$1=t=>(e,o)=>{ void 0!==o?o.addInitializer(()=>{customElements.define(t,e);}):customElements.define(t,e);};
 
 /**
  * @license
@@ -733,19 +733,458 @@ const sharedStyles = i$3 `
   }
 `;
 
+// English strings shared across the card: wine types, removal reasons,
+// generic buttons and words. Keys are snake_case; values may use
+// {placeholders} filled by t()/tn(). Plural strings are objects
+// { one: "...", other: "..." } used with tn().
+var common$4 = {
+    type: {
+        red: "Red",
+        white: "White",
+        rosé: "Rosé",
+        sparkling: "Sparkling",
+        dessert: "Dessert",
+        spirit: "Spirit",
+    },
+    reason: {
+        drank: "Drank",
+        gifted: "Gifted",
+        sold: "Sold",
+        broken: "Broken",
+        spoiled: "Spoiled",
+        other: "Other",
+        removed_on_vivino: "Removed on Vivino",
+    },
+    grape_label: "Grape Variety",
+    grape_short: "Grape",
+    style_label: "Style",
+    all: "All",
+    save: "Save",
+    cancel: "Cancel",
+    close: "Close",
+    delete: "Delete",
+    edit: "Edit",
+    back: "Back",
+    next: "Next",
+    done: "Done",
+    add: "Add",
+    remove: "Remove",
+    yes: "Yes",
+    no: "No",
+    ok: "OK",
+    loading: "Loading…",
+    saving: "Saving…",
+    unknown: "Unknown",
+    bottles: { one: "{count} bottle", other: "{count} bottles" },
+    wines: { one: "{count} wine", other: "{count} wines" },
+};
+
+// English strings for wine-cellar-card.ts.
+// Keys are snake_case; values may use {placeholders} filled by t()/tn().
+// Plural strings are objects: { one: "...", other: "..." } used with tn().
+var card$4 = {};
+
+// English strings for components/inventory-dialog.ts.
+// Keys are snake_case; values may use {placeholders} filled by t()/tn().
+// Plural strings are objects: { one: "...", other: "..." } used with tn().
+var inventory$4 = {};
+
+// English strings for components/add-wine-dialog.ts.
+// Keys are snake_case; values may use {placeholders} filled by t()/tn().
+// Plural strings are objects: { one: "...", other: "..." } used with tn().
+var addWine$4 = {};
+
+// English strings for components/wine-detail-dialog.ts.
+// Keys are snake_case; values may use {placeholders} filled by t()/tn().
+// Plural strings are objects: { one: "...", other: "..." } used with tn().
+var detail$4 = {};
+
+// English strings for components/rack-settings-dialog.ts.
+// Keys are snake_case; values may use {placeholders} filled by t()/tn().
+// Plural strings are objects: { one: "...", other: "..." } used with tn().
+var rack$4 = {};
+
+// English strings for components/cabinet-grid.ts.
+// Keys are snake_case; values may use {placeholders} filled by t()/tn().
+// Plural strings are objects: { one: "...", other: "..." } used with tn().
+var grid$4 = {};
+
+// English strings for components/wine-list-dialog.ts.
+// Keys are snake_case; values may use {placeholders} filled by t()/tn().
+// Plural strings are objects: { one: "...", other: "..." } used with tn().
+var wineList$4 = {};
+
+// English strings for components/vivino-ai-settings-dialog.ts.
+// Keys are snake_case; values may use {placeholders} filled by t()/tn().
+// Plural strings are objects: { one: "...", other: "..." } used with tn().
+var settings$4 = {};
+
+// English strings for components/arrangement-dialog.ts and utils/arrange.ts.
+// Keys are snake_case; values may use {placeholders} filled by t()/tn().
+// Plural strings are objects: { one: "...", other: "..." } used with tn().
+var arrange$4 = {};
+
+// English strings for components/barcode-scanner.ts, components/label-camera.ts and utils/camera.ts.
+// Keys are snake_case; values may use {placeholders} filled by t()/tn().
+// Plural strings are objects: { one: "...", other: "..." } used with tn().
+var scanner$4 = {};
+
+// English strings for components/search-bar.ts.
+// Keys are snake_case; values may use {placeholders} filled by t()/tn().
+// Plural strings are objects: { one: "...", other: "..." } used with tn().
+var search$4 = {};
+
+// English strings for utils/suggest.ts.
+// Keys are snake_case; values may use {placeholders} filled by t()/tn().
+// Plural strings are objects: { one: "...", other: "..." } used with tn().
+var suggest$4 = {};
+
+// English strings for utils/csv-import.ts.
+// Keys are snake_case; values may use {placeholders} filled by t()/tn().
+// Plural strings are objects: { one: "...", other: "..." } used with tn().
+var csv$4 = {};
+
+// English strings for where a bottle sits (models.ts getWineLocation,
+// utils/location.ts). {cabinet} is the rack's own name.
+var location$4 = {
+    unassigned: "Unassigned",
+    storage: "Storage",
+    bulk_bin: "Bulk Bin",
+    box: "Box",
+    slot: "Slot {n}",
+    grid_cell: "R{row}C{col}",
+    in_slot: "{cabinet} · {slot}",
+    in_zone_slot: "{cabinet} · {zone} · Slot {n}",
+    in_zone: "{cabinet} · {zone}",
+};
+
+// en: one file per area of the card, so translators and code changes
+// in different areas never touch the same file.
+var en = { common: common$4, card: card$4, inventory: inventory$4, addWine: addWine$4, detail: detail$4, rack: rack$4, grid: grid$4, wineList: wineList$4, settings: settings$4, arrange: arrange$4, scanner: scanner$4, search: search$4, suggest: suggest$4, csv: csv$4, location: location$4 };
+
+// nl translation of ../en/common.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var common$3 = {};
+
+// nl translation of ../en/card.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var card$3 = {};
+
+// nl translation of ../en/inventory.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var inventory$3 = {};
+
+// nl translation of ../en/addWine.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var addWine$3 = {};
+
+// nl translation of ../en/detail.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var detail$3 = {};
+
+// nl translation of ../en/rack.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var rack$3 = {};
+
+// nl translation of ../en/grid.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var grid$3 = {};
+
+// nl translation of ../en/wineList.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var wineList$3 = {};
+
+// nl translation of ../en/settings.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var settings$3 = {};
+
+// nl translation of ../en/arrange.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var arrange$3 = {};
+
+// nl translation of ../en/scanner.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var scanner$3 = {};
+
+// nl translation of ../en/search.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var search$3 = {};
+
+// nl translation of ../en/suggest.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var suggest$3 = {};
+
+// nl translation of ../en/csv.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var csv$3 = {};
+
+// nl translation of ../en/location.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var location$3 = {};
+
+// nl: one file per area of the card, so translators and code changes
+// in different areas never touch the same file.
+var nl = { common: common$3, card: card$3, inventory: inventory$3, addWine: addWine$3, detail: detail$3, rack: rack$3, grid: grid$3, wineList: wineList$3, settings: settings$3, arrange: arrange$3, scanner: scanner$3, search: search$3, suggest: suggest$3, csv: csv$3, location: location$3 };
+
+// fr translation of ../en/common.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var common$2 = {};
+
+// fr translation of ../en/card.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var card$2 = {};
+
+// fr translation of ../en/inventory.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var inventory$2 = {};
+
+// fr translation of ../en/addWine.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var addWine$2 = {};
+
+// fr translation of ../en/detail.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var detail$2 = {};
+
+// fr translation of ../en/rack.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var rack$2 = {};
+
+// fr translation of ../en/grid.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var grid$2 = {};
+
+// fr translation of ../en/wineList.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var wineList$2 = {};
+
+// fr translation of ../en/settings.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var settings$2 = {};
+
+// fr translation of ../en/arrange.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var arrange$2 = {};
+
+// fr translation of ../en/scanner.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var scanner$2 = {};
+
+// fr translation of ../en/search.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var search$2 = {};
+
+// fr translation of ../en/suggest.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var suggest$2 = {};
+
+// fr translation of ../en/csv.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var csv$2 = {};
+
+// fr translation of ../en/location.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var location$2 = {};
+
+// fr: one file per area of the card, so translators and code changes
+// in different areas never touch the same file.
+var fr = { common: common$2, card: card$2, inventory: inventory$2, addWine: addWine$2, detail: detail$2, rack: rack$2, grid: grid$2, wineList: wineList$2, settings: settings$2, arrange: arrange$2, scanner: scanner$2, search: search$2, suggest: suggest$2, csv: csv$2, location: location$2 };
+
+// de translation of ../en/common.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var common$1 = {};
+
+// de translation of ../en/card.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var card$1 = {};
+
+// de translation of ../en/inventory.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var inventory$1 = {};
+
+// de translation of ../en/addWine.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var addWine$1 = {};
+
+// de translation of ../en/detail.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var detail$1 = {};
+
+// de translation of ../en/rack.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var rack$1 = {};
+
+// de translation of ../en/grid.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var grid$1 = {};
+
+// de translation of ../en/wineList.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var wineList$1 = {};
+
+// de translation of ../en/settings.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var settings$1 = {};
+
+// de translation of ../en/arrange.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var arrange$1 = {};
+
+// de translation of ../en/scanner.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var scanner$1 = {};
+
+// de translation of ../en/search.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var search$1 = {};
+
+// de translation of ../en/suggest.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var suggest$1 = {};
+
+// de translation of ../en/csv.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var csv$1 = {};
+
+// de translation of ../en/location.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var location$1 = {};
+
+// de: one file per area of the card, so translators and code changes
+// in different areas never touch the same file.
+var de = { common: common$1, card: card$1, inventory: inventory$1, addWine: addWine$1, detail: detail$1, rack: rack$1, grid: grid$1, wineList: wineList$1, settings: settings$1, arrange: arrange$1, scanner: scanner$1, search: search$1, suggest: suggest$1, csv: csv$1, location: location$1 };
+
+// da translation of ../en/common.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var common = {};
+
+// da translation of ../en/card.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var card = {};
+
+// da translation of ../en/inventory.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var inventory = {};
+
+// da translation of ../en/addWine.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var addWine = {};
+
+// da translation of ../en/detail.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var detail = {};
+
+// da translation of ../en/rack.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var rack = {};
+
+// da translation of ../en/grid.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var grid = {};
+
+// da translation of ../en/wineList.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var wineList = {};
+
+// da translation of ../en/settings.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var settings = {};
+
+// da translation of ../en/arrange.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var arrange = {};
+
+// da translation of ../en/scanner.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var scanner = {};
+
+// da translation of ../en/search.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var search = {};
+
+// da translation of ../en/suggest.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var suggest = {};
+
+// da translation of ../en/csv.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var csv = {};
+
+// da translation of ../en/location.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+var location = {};
+
+// da: one file per area of the card, so translators and code changes
+// in different areas never touch the same file.
+var da = { common, card, inventory, addWine, detail, rack, grid, wineList, settings, arrange, scanner, search, suggest, csv, location };
+
+// Card translations (#11).
+//
+// Every user-visible string in the card goes through t() / tn() with a key
+// such as "inventory.export_csv". English lives in i18n/en/<namespace>.ts and
+// is the reference: every key used in the code must exist there. Other
+// languages live in i18n/<lang>/<namespace>.ts with the same keys; a key a
+// translation lacks falls back to English, so a partial translation is fine.
+//
+// The language follows the Home Assistant user's own UI language (Profile ->
+// Language), or the card's `language:` option when set.
+//
+// Run `npm run check:i18n` after changing strings: it fails on a key used in
+// the code but missing from English, and on a translation whose {placeholders}
+// differ from the English text.
+//
+// Adding a language: copy i18n/en/ to i18n/<code>/, translate the values
+// (never the keys or {placeholders}), and add it to LOCALES below.
+const LOCALES = { en, nl, fr, de, da };
+let current = "en";
+/** The base language code we have a dictionary for ("nl-BE" -> "nl"), else "en". */
+function resolveLanguage(lang) {
+    const base = String(lang || "en").toLowerCase().split(/[-_]/)[0];
+    return base in LOCALES ? base : "en";
+}
+function setLanguage(lang) {
+    current = resolveLanguage(lang);
+}
+function lookup(dict, key) {
+    let node = dict;
+    for (const part of key.split(".")) {
+        if (node === undefined || typeof node === "string")
+            return undefined;
+        node = node[part];
+    }
+    return typeof node === "string" ? node : undefined;
+}
+function interpolate(text, params) {
+    if (!params)
+        return text;
+    return text.replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match);
+}
+/**
+ * The translated string for `key`, with {name} placeholders filled from
+ * `params`. Falls back to English when the current language lacks the key.
+ * A key missing from English too is a bug (check:i18n catches it before a
+ * release); it is logged and the key itself shown rather than breaking the
+ * whole card.
+ */
+function t(key, params) {
+    const text = lookup(LOCALES[current], key) ?? lookup(LOCALES.en, key);
+    if (text === undefined) {
+        console.error(`Cork Dork: missing translation key "${key}"`);
+        return key;
+    }
+    return interpolate(text, params);
+}
+
 const STORAGE_ROW_TYPE_LABELS = {
     bulk: "Bulk Bin",
     box: "Wine Box",
 };
 const BOX_SIZES = [1, 3, 6, 12, 24];
-const REMOVAL_REASONS = [
-    { id: "drank", label: "Drank" },
-    { id: "gifted", label: "Gifted" },
-    { id: "sold", label: "Sold" },
-    { id: "broken", label: "Broken" },
-    { id: "spoiled", label: "Spoiled" },
-    { id: "other", label: "Other" },
-];
+const REMOVAL_REASON_IDS = ["drank", "gifted", "sold", "broken", "spoiled", "other"];
+// Removal reasons with their label in the current language.
+function removalReasons() {
+    return REMOVAL_REASON_IDS.map((id) => ({ id, label: t(`common.reason.${id}`) }));
+}
 const WINE_TYPE_COLORS = {
     red: "#722F37",
     white: "#F5E6CA",
@@ -754,17 +1193,15 @@ const WINE_TYPE_COLORS = {
     dessert: "#DAA520",
     spirit: "#B5651D",
 };
-const WINE_TYPE_LABELS = {
-    red: "Red",
-    white: "White",
-    rosé: "Rosé",
-    sparkling: "Sparkling",
-    dessert: "Dessert",
-    spirit: "Spirit",
-};
+// The types in the order the card offers them.
+const WINE_TYPES = ["red", "white", "rosé", "sparkling", "dessert", "spirit"];
+// A type's label in the current language (the raw value for an unknown type).
+function wineTypeLabel(type) {
+    return type && WINE_TYPES.includes(type) ? t(`common.type.${type}`) : type || "";
+}
 // What the grape_variety field means for a bottle of this type.
 function grapeFieldLabel(type) {
-    return type === "spirit" ? "Style" : "Grape Variety";
+    return type === "spirit" ? t("common.style_label") : t("common.grape_label");
 }
 // Slots in grid row `row`: `cols`, unless `row_cols` shortens it (never more
 // than `cols`). Mirrors WineCellarStorage.row_width on the backend.
@@ -791,20 +1228,22 @@ function getRackSlots(cabinet) {
 function getWineLocation(wine, cabinets) {
     const cabinet = wine.cabinet_id ? cabinets.find((c) => c.id === wine.cabinet_id) || null : null;
     if (!cabinet)
-        return { text: "Unassigned", cabinet: null, zone: "", storageRow: null };
+        return { text: t("location.unassigned"), cabinet: null, zone: "", storageRow: null };
     if (wine.row !== null && wine.col !== null) {
         const slotIdx = getRackSlots(cabinet).findIndex((s) => s.row === wine.row && s.col === wine.col);
-        const slotLabel = slotIdx >= 0 ? `Slot ${slotIdx + 1}` : `R${wine.row + 1}C${wine.col + 1}`;
-        return { text: `${cabinet.name} · ${slotLabel}`, cabinet, zone: "", storageRow: null };
+        const slotLabel = slotIdx >= 0
+            ? t("location.slot", { n: slotIdx + 1 })
+            : t("location.grid_cell", { row: wine.row + 1, col: wine.col + 1 });
+        return { text: t("location.in_slot", { cabinet: cabinet.name, slot: slotLabel }), cabinet, zone: "", storageRow: null };
     }
     if (wine.zone && wine.zone !== "bottom") {
         const rowIdx = parseInt(wine.zone.replace("storage-", ""), 10);
         const storageRow = (cabinet.storage_rows || []).find((sr) => sr.row === rowIdx) || null;
-        const zoneName = storageRow?.name || "Storage";
-        return { text: `${cabinet.name} · ${zoneName} · Slot ${(wine.depth || 0) + 1}`, cabinet, zone: wine.zone, storageRow };
+        const zoneName = storageRow?.name || t("location.storage");
+        return { text: t("location.in_zone_slot", { cabinet: cabinet.name, zone: zoneName, n: (wine.depth || 0) + 1 }), cabinet, zone: wine.zone, storageRow };
     }
     if (wine.zone === "bottom") {
-        return { text: `${cabinet.name} · ${cabinet.bottom_zone_name || "Storage"}`, cabinet, zone: "bottom", storageRow: null };
+        return { text: t("location.in_zone", { cabinet: cabinet.name, zone: cabinet.bottom_zone_name || t("location.storage") }), cabinet, zone: "bottom", storageRow: null };
     }
     return { text: cabinet.name, cabinet, zone: "", storageRow: null };
 }
@@ -1187,7 +1626,7 @@ function reasonFor(tier, draft, matches) {
     }
     const first = matches[0];
     const region = first?.region || draft.region || "";
-    const type = first ? WINE_TYPE_LABELS[first.type] || "" : "";
+    const type = first ? wineTypeLabel(first.type) : "";
     return `${bottles} of ${[region, type].filter(Boolean).join(" ")} here`.replace(/\s+/g, " ");
 }
 // The best place to send the bottle instead, when the natural destination is
@@ -1446,7 +1885,7 @@ function findOutliers(placed, live, cabinets, wines) {
         if (!moves.length)
             continue;
         const label = containerLabel(here.container, cabinets);
-        const typeName = WINE_TYPE_LABELS[dom.type] || dom.type;
+        const typeName = wineTypeLabel(dom.type);
         out.push({
             id: `outlier:${ck}:${dom.type}`,
             kind: "outlier",
@@ -1789,7 +2228,7 @@ __decorate([
     r()
 ], ArrangementDialog.prototype, "_error", void 0);
 ArrangementDialog = __decorate([
-    t("arrangement-dialog")
+    t$1("arrangement-dialog")
 ], ArrangementDialog);
 
 let CabinetGrid = class CabinetGrid extends i {
@@ -2861,7 +3300,7 @@ __decorate([
     r()
 ], CabinetGrid.prototype, "_dragOverCell", void 0);
 CabinetGrid = __decorate([
-    t("cabinet-grid")
+    t$1("cabinet-grid")
 ], CabinetGrid);
 
 /** Resize a base64 JPEG (no data: prefix) to a thumbnail data URL for storage.
@@ -3015,7 +3454,7 @@ __decorate([
     n({ type: Number })
 ], StarRating.prototype, "size", void 0);
 StarRating = __decorate([
-    t("star-rating")
+    t$1("star-rating")
 ], StarRating);
 
 // Shared camera diagnostics.
@@ -3370,7 +3809,7 @@ __decorate([
     r()
 ], LabelCamera.prototype, "_capturedImage", void 0);
 LabelCamera = __decorate([
-    t("label-camera")
+    t$1("label-camera")
 ], LabelCamera);
 
 let WineDetailDialog = class WineDetailDialog extends i {
@@ -3825,7 +4264,7 @@ let WineDetailDialog = class WineDetailDialog extends i {
             <label>Type</label>
             <select .value=${d.type}
               @change=${(e) => this._updateEditField("type", e.target.value)}>
-              ${Object.entries(WINE_TYPE_LABELS).map(([value, label]) => b `<option value=${value} ?selected=${d.type === value}>${label}</option>`)}
+              ${WINE_TYPES.map((type) => [type, wineTypeLabel(type)]).map(([value, label]) => b `<option value=${value} ?selected=${d.type === value}>${label}</option>`)}
             </select>
           </div>
           <div class="form-group">
@@ -3899,7 +4338,7 @@ let WineDetailDialog = class WineDetailDialog extends i {
             return A;
         const wine = this.wine;
         const typeColor = WINE_TYPE_COLORS[wine.type] || WINE_TYPE_COLORS.red;
-        const typeLabel = WINE_TYPE_LABELS[wine.type] || wine.type;
+        const typeLabel = wineTypeLabel(wine.type);
         const showingBack = this._photoSide === "back";
         const currentImageUrl = showingBack ? wine.back_image_url : wine.image_url;
         return b `
@@ -4240,7 +4679,7 @@ let WineDetailDialog = class WineDetailDialog extends i {
                 <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">Remove Wine</h3>
                 <p style="margin:0 0 16px;font-size:0.85em;color:var(--wc-text-secondary)">Why are you removing this bottle?</p>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
-                  ${REMOVAL_REASONS.map(r => b `
+                  ${removalReasons().map(r => b `
                     <button
                       style="padding:8px 16px;border-radius:20px;border:1px solid var(--wc-border);background:transparent;color:var(--wc-text);cursor:pointer;font-size:0.85em;transition:all 0.15s"
                       @click=${() => this._confirmRemove(r.id)}
@@ -4914,7 +5353,7 @@ __decorate([
     n({ type: String })
 ], WineDetailDialog.prototype, "currency", void 0);
 WineDetailDialog = __decorate([
-    t("wine-detail-dialog")
+    t$1("wine-detail-dialog")
 ], WineDetailDialog);
 
 let BarcodeScanner = class BarcodeScanner extends i {
@@ -5142,7 +5581,7 @@ __decorate([
     r()
 ], BarcodeScanner.prototype, "_scanning", void 0);
 BarcodeScanner = __decorate([
-    t("barcode-scanner")
+    t$1("barcode-scanner")
 ], BarcodeScanner);
 
 let AddWineDialog = class AddWineDialog extends i {
@@ -5809,7 +6248,7 @@ let AddWineDialog = class AddWineDialog extends i {
             <select
               @change=${(e) => this._updateField("type", e.target.value)}
             >
-              ${Object.entries(WINE_TYPE_LABELS).map(([value, label]) => b `<option value=${value} ?selected=${(this._wineData.type || "red") === value}>${label}</option>`)}
+              ${WINE_TYPES.map((type) => [type, wineTypeLabel(type)]).map(([value, label]) => b `<option value=${value} ?selected=${(this._wineData.type || "red") === value}>${label}</option>`)}
             </select>
           </div>
           <div class="form-group">
@@ -6188,7 +6627,7 @@ let AddWineDialog = class AddWineDialog extends i {
           <div class="summary-row">
             <span class="summary-label">Type</span>
             <span class="summary-value">
-              ${WINE_TYPE_LABELS[this._wineData.type || "red"]}
+              ${wineTypeLabel(this._wineData.type || "red")}
             </span>
           </div>
           ${this.buyListMode
@@ -6835,7 +7274,7 @@ __decorate([
     r()
 ], AddWineDialog.prototype, "_searchResults", void 0);
 AddWineDialog = __decorate([
-    t("add-wine-dialog")
+    t$1("add-wine-dialog")
 ], AddWineDialog);
 
 let WineSearchBar = class WineSearchBar extends i {
@@ -7054,7 +7493,7 @@ __decorate([
     n({ type: String })
 ], WineSearchBar.prototype, "filter", void 0);
 WineSearchBar = __decorate([
-    t("wine-search-bar")
+    t$1("wine-search-bar")
 ], WineSearchBar);
 
 var RackSettingsDialog_1;
@@ -8227,7 +8666,7 @@ __decorate([
     r()
 ], RackSettingsDialog.prototype, "_error", void 0);
 RackSettingsDialog = RackSettingsDialog_1 = __decorate([
-    t("rack-settings-dialog")
+    t$1("rack-settings-dialog")
 ], RackSettingsDialog);
 
 let WineListDialog = class WineListDialog extends i {
@@ -9102,7 +9541,7 @@ __decorate([
     n({ type: Boolean })
 ], WineListDialog.prototype, "hasGemini", void 0);
 WineListDialog = __decorate([
-    t("wine-list-dialog")
+    t$1("wine-list-dialog")
 ], WineListDialog);
 
 /**
@@ -10850,7 +11289,7 @@ let InventoryDialog = class InventoryDialog extends i {
                     style="background:${WINE_TYPE_COLORS[type] || "#999"}"
                   ></span>
                   <span class="stat-value">${count}</span>
-                  ${WINE_TYPE_LABELS[type] || type}
+                  ${wineTypeLabel(type)}
                 </div>
               `)}
           </div>
@@ -12015,7 +12454,7 @@ __decorate([
     r()
 ], InventoryDialog.prototype, "_historyLoading", void 0);
 InventoryDialog = __decorate([
-    t("inventory-dialog")
+    t$1("inventory-dialog")
 ], InventoryDialog);
 
 let VivinoAiSettingsDialog = class VivinoAiSettingsDialog extends i {
@@ -12229,7 +12668,7 @@ __decorate([
     n({ attribute: false })
 ], VivinoAiSettingsDialog.prototype, "supportedCurrencies", void 0);
 VivinoAiSettingsDialog = __decorate([
-    t("vivino-ai-settings-dialog")
+    t$1("vivino-ai-settings-dialog")
 ], VivinoAiSettingsDialog);
 
 // How long an incoming change waits before the card re-fetches, and the floor
@@ -12333,6 +12772,13 @@ let WineCellarCard = class WineCellarCard extends i {
         this._highlightWineId = null;
         this._confirmZoneSort = false;
         this._zoneSorting = false;
+    }
+    // The language is set before every render, from the card's `language`
+    // option or the HA user's language, so every child renders in it too.
+    willUpdate(changed) {
+        if (changed.has("hass") || changed.has("_config")) {
+            setLanguage(this._config?.language || this.hass?.locale?.language || this.hass?.language);
+        }
     }
     setConfig(config) {
         // Home Assistant shows a thrown error as a config error on the card.
@@ -15563,7 +16009,7 @@ __decorate([
     r()
 ], WineCellarCard.prototype, "_zoneSorting", void 0);
 WineCellarCard = __decorate([
-    t("wine-cellar-card")
+    t$1("wine-cellar-card")
 ], WineCellarCard);
 // Register the card with Home Assistant
 window.customCards = window.customCards || [];

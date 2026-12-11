@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { Wine, WineListItem, WineType, WINE_TYPE_COLORS, WINE_TYPE_LABELS } from "../models";
+import { Wine, WineListItem, WineType, WINE_TYPE_COLORS } from "../models";
 import { sharedStyles } from "../styles";
 import "./label-camera";
 import "./wine-detail-dialog";

@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { Wine, Cabinet, TastingNotes, WINE_TYPE_LABELS, WINE_TYPE_COLORS, WineType, REMOVAL_REASONS, getWineLocation, grapeFieldLabel } from "../models";
+import { Wine, Cabinet, TastingNotes, WINE_TYPES, wineTypeLabel, WINE_TYPE_COLORS, WineType, removalReasons, getWineLocation, grapeFieldLabel } from "../models";
 import { sharedStyles } from "../styles";
 import { resizeImageForStorage } from "../utils/image";
 import "./star-rating";
@@ -984,7 +984,7 @@ export class WineDetailDialog extends LitElement {
             <label>Type</label>
             <select .value=${d.type}
               @change=${(e: Event) => this._updateEditField("type", (e.target as HTMLSelectElement).value)}>
-              ${(Object.entries(WINE_TYPE_LABELS) as [WineType, string][]).map(
+              ${WINE_TYPES.map((type) => [type, wineTypeLabel(type)] as [WineType, string]).map(
                 ([value, label]) => html`<option value=${value} ?selected=${d.type === value}>${label}</option>`
               )}
             </select>
@@ -1061,7 +1061,7 @@ export class WineDetailDialog extends LitElement {
 
     const wine = this.wine;
     const typeColor = WINE_TYPE_COLORS[wine.type as WineType] || WINE_TYPE_COLORS.red;
-    const typeLabel = WINE_TYPE_LABELS[wine.type as WineType] || wine.type;
+    const typeLabel = wineTypeLabel(wine.type);
     const showingBack = this._photoSide === "back";
     const currentImageUrl = showingBack ? wine.back_image_url : wine.image_url;
 
@@ -1413,7 +1413,7 @@ export class WineDetailDialog extends LitElement {
                 <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">Remove Wine</h3>
                 <p style="margin:0 0 16px;font-size:0.85em;color:var(--wc-text-secondary)">Why are you removing this bottle?</p>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
-                  ${REMOVAL_REASONS.map(r => html`
+                  ${removalReasons().map(r => html`
                     <button
                       style="padding:8px 16px;border-radius:20px;border:1px solid var(--wc-border);background:transparent;color:var(--wc-text);cursor:pointer;font-size:0.85em;transition:all 0.15s"
                       @click=${() => this._confirmRemove(r.id)}

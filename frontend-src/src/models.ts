@@ -1,3 +1,5 @@
+import { t } from "./i18n/index";
+
 export interface TastingNotes {
   aroma: string;
   taste: string;
@@ -171,14 +173,16 @@ export interface WineHistoryItem {
   reason: string;
 }
 
-export const REMOVAL_REASONS = [
-  { id: "drank", label: "Drank" },
-  { id: "gifted", label: "Gifted" },
-  { id: "sold", label: "Sold" },
-  { id: "broken", label: "Broken" },
-  { id: "spoiled", label: "Spoiled" },
-  { id: "other", label: "Other" },
-] as const;
+export const REMOVAL_REASON_IDS = ["drank", "gifted", "sold", "broken", "spoiled", "other"] as const;
+
+// Removal reasons with their label in the current language.
+export function removalReasons(): { id: string; label: string }[] {
+  return REMOVAL_REASON_IDS.map((id) => ({ id, label: t(`common.reason.${id}`) }));
+}
+
+export function removalReasonLabel(reason: string): string {
+  return reason ? t(`common.reason.${reason}`) : "";
+}
 
 // "spirit": whisky, rum, gin, brandy... (#13). A spirit uses grape_variety
 // for its style and has no drinking window; Vivino has no spirits.
@@ -193,18 +197,17 @@ export const WINE_TYPE_COLORS: Record<WineType, string> = {
   spirit: "#B5651D",
 };
 
-export const WINE_TYPE_LABELS: Record<WineType, string> = {
-  red: "Red",
-  white: "White",
-  rosé: "Rosé",
-  sparkling: "Sparkling",
-  dessert: "Dessert",
-  spirit: "Spirit",
-};
+// The types in the order the card offers them.
+export const WINE_TYPES: WineType[] = ["red", "white", "rosé", "sparkling", "dessert", "spirit"];
+
+// A type's label in the current language (the raw value for an unknown type).
+export function wineTypeLabel(type: string | undefined): string {
+  return type && (WINE_TYPES as string[]).includes(type) ? t(`common.type.${type}`) : type || "";
+}
 
 // What the grape_variety field means for a bottle of this type.
 export function grapeFieldLabel(type: string | undefined): string {
-  return type === "spirit" ? "Style" : "Grape Variety";
+  return type === "spirit" ? t("common.style_label") : t("common.grape_label");
 }
 
 // Slots in grid row `row`: `cols`, unless `row_cols` shortens it (never more
@@ -238,23 +241,25 @@ export interface WineLocation {
 // rack's linear slot number when it's in a grid cell.
 export function getWineLocation(wine: Wine, cabinets: Cabinet[]): WineLocation {
   const cabinet = wine.cabinet_id ? cabinets.find((c) => c.id === wine.cabinet_id) || null : null;
-  if (!cabinet) return { text: "Unassigned", cabinet: null, zone: "", storageRow: null };
+  if (!cabinet) return { text: t("location.unassigned"), cabinet: null, zone: "", storageRow: null };
 
   if (wine.row !== null && wine.col !== null) {
     const slotIdx = getRackSlots(cabinet).findIndex((s) => s.row === wine.row && s.col === wine.col);
-    const slotLabel = slotIdx >= 0 ? `Slot ${slotIdx + 1}` : `R${wine.row + 1}C${wine.col + 1}`;
-    return { text: `${cabinet.name} · ${slotLabel}`, cabinet, zone: "", storageRow: null };
+    const slotLabel = slotIdx >= 0
+      ? t("location.slot", { n: slotIdx + 1 })
+      : t("location.grid_cell", { row: wine.row + 1, col: wine.col + 1 });
+    return { text: t("location.in_slot", { cabinet: cabinet.name, slot: slotLabel }), cabinet, zone: "", storageRow: null };
   }
 
   if (wine.zone && wine.zone !== "bottom") {
     const rowIdx = parseInt(wine.zone.replace("storage-", ""), 10);
     const storageRow = (cabinet.storage_rows || []).find((sr) => sr.row === rowIdx) || null;
-    const zoneName = storageRow?.name || "Storage";
-    return { text: `${cabinet.name} · ${zoneName} · Slot ${(wine.depth || 0) + 1}`, cabinet, zone: wine.zone, storageRow };
+    const zoneName = storageRow?.name || t("location.storage");
+    return { text: t("location.in_zone_slot", { cabinet: cabinet.name, zone: zoneName, n: (wine.depth || 0) + 1 }), cabinet, zone: wine.zone, storageRow };
   }
 
   if (wine.zone === "bottom") {
-    return { text: `${cabinet.name} · ${cabinet.bottom_zone_name || "Storage"}`, cabinet, zone: "bottom", storageRow: null };
+    return { text: t("location.in_zone", { cabinet: cabinet.name, zone: cabinet.bottom_zone_name || t("location.storage") }), cabinet, zone: "bottom", storageRow: null };
   }
 
   return { text: cabinet.name, cabinet, zone: "", storageRow: null };

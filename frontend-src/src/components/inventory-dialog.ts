@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { Wine, Cabinet, WineType, WINE_TYPE_COLORS, WINE_TYPE_LABELS, WineHistoryItem, getWineLocation } from "../models";
+import { Wine, Cabinet, WineType, WINE_TYPE_COLORS, wineTypeLabel, WineHistoryItem, getWineLocation } from "../models";
 import { sharedStyles } from "../styles";
 import { MAX_BOTTLES_PER_ROW, decodeCsvBytes, parseWineCsv } from "../utils/csv-import";
 import {
@@ -2056,7 +2056,7 @@ export class InventoryDialog extends LitElement {
                     style="background:${WINE_TYPE_COLORS[type as WineType] || "#999"}"
                   ></span>
                   <span class="stat-value">${count}</span>
-                  ${WINE_TYPE_LABELS[type as WineType] || type}
+                  ${wineTypeLabel(type)}
                 </div>
               `
             )}

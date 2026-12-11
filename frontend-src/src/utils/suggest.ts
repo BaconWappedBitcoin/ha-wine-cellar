@@ -1,4 +1,4 @@
-import { Cabinet, Wine, WINE_TYPE_LABELS } from "../models";
+import { Cabinet, Wine, wineTypeLabel } from "../models";
 import { normalizeText } from "./search";
 import {
   Container,
@@ -90,7 +90,7 @@ function reasonFor(tier: MatchTier, draft: Partial<Wine>, matches: Wine[]): stri
   }
   const first = matches[0];
   const region = first?.region || draft.region || "";
-  const type = first ? WINE_TYPE_LABELS[first.type] || "" : "";
+  const type = first ? wineTypeLabel(first.type) : "";
   return `${bottles} of ${[region, type].filter(Boolean).join(" ")} here`.replace(/\s+/g, " ");
 }
 

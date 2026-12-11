@@ -1,8 +1,9 @@
-import { LitElement, html, css, nothing } from "lit";
+import { LitElement, html, css, nothing, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { sharedStyles } from "./styles";
 import { Wine, Cabinet, CellarStats, WINE_TYPE_COLORS, WineType, StorageRow, StorageRowType, BOX_SIZES, getRackSlots, getWineLocation } from "./models";
 import { matchesQuery } from "./utils/search";
+import { setLanguage } from "./i18n/index";
 import { Finding, analyzeArrangement } from "./utils/arrange";
 
 import "./components/arrangement-dialog";
@@ -26,6 +27,9 @@ interface WineCellarCardConfig {
   // Fixed number of racks per line on tablet/desktop, so racks line up
   // instead of reflowing with the screen width. Phones always show one.
   cabinets_per_row?: number;
+  // Card language ("en", "nl", "fr", "de", "da"); defaults to the Home
+  // Assistant user's own language.
+  language?: string;
 }
 
 // CSS placement for a rack's chosen position on the card.
@@ -537,6 +541,14 @@ export class WineCellarCard extends LitElement {
       }
     `,
   ];
+
+  // The language is set before every render, from the card's `language`
+  // option or the HA user's language, so every child renders in it too.
+  willUpdate(changed: PropertyValues) {
+    if (changed.has("hass") || changed.has("_config")) {
+      setLanguage(this._config?.language || this.hass?.locale?.language || this.hass?.language);
+    }
+  }
 
   setConfig(config: WineCellarCardConfig) {
     // Home Assistant shows a thrown error as a config error on the card.
