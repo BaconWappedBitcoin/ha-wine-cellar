@@ -7,6 +7,7 @@ import {
   StorageRow,
   WineType,
   WINE_TYPE_LABELS,
+  grapeFieldLabel,
 } from "../models";
 import { sharedStyles } from "../styles";
 import { resizeImageForStorage } from "../utils/image";
@@ -1285,7 +1286,7 @@ export class AddWineDialog extends LitElement {
         </div>
 
         <div class="form-group">
-          <label>Grape Variety</label>
+          <label>${grapeFieldLabel(this._wineData.type)}</label>
           <input
             type="text"
             .value=${this._wineData.grape_variety || ""}

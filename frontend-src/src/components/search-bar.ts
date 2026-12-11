@@ -181,6 +181,7 @@ export class WineSearchBar extends LitElement {
       { id: "rosé", label: "Rosé" },
       { id: "sparkling", label: "Sparkling" },
       { id: "dessert", label: "Dessert" },
+      { id: "spirit", label: "Spirit" },
     ];
 
     return html`

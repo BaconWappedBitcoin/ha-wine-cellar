@@ -21,6 +21,8 @@ import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .const import WINE_TYPES
+
 _LOGGER = logging.getLogger(__name__)
 
 DEFAULT_GEMINI_MODEL = "gemini-3.6-flash"
@@ -172,7 +174,7 @@ def _extract_base64_from_data_url(value: str | None) -> str | None:
     return value.split(";base64,", 1)[1]
 
 
-LABEL_PROMPT = """You are a master sommelier and wine label recognition expert. The current year is {current_year}. Analyze this wine label image, identify the wine, and provide a full assessment. Return ONLY a JSON object with these exact fields:
+LABEL_PROMPT = """You are a master sommelier and wine label recognition expert, also expert in spirits. The current year is {current_year}. Analyze this wine or spirit label image, identify the bottle, and provide a full assessment. Return ONLY a JSON object with these exact fields:
 
 {{
   "name": "the full wine name including style (e.g. Crémant Demi-Sec, Cabernet Sauvignon Reserve)",
@@ -198,10 +200,11 @@ LABEL_PROMPT = """You are a master sommelier and wine label recognition expert. 
 Label reading rules:
 - "name" should include the wine name AND style/designation (Brut, Demi-Sec, Reserve, Grand Cru, etc.) but NOT the winery name
 - "vintage" must be a 4-digit year as an integer, or null if not visible (NV wines = null) — check both front and back label if two images are provided, since the vintage is often only on the back
-- "type" must be exactly one of: "red", "white", "rosé", "sparkling", "dessert"
+- "type" must be exactly one of: "red", "white", "rosé", "sparkling", "dessert", "spirit"
+- Use "spirit" for whisky/whiskey, bourbon, rum, gin, vodka, brandy/cognac/armagnac, tequila/mezcal, liqueurs and other distilled spirits. For a spirit: "grape_variety" holds its style (e.g. "Single Malt Scotch Whisky", "Añejo Tequila"), put any age statement or cask finish in "name", "vintage" only if a distillation or vintage year is printed, "disposition" is "D", and "drink_by", "drink_window" and the critic rating fields are null
 - For "type", infer from visual cues (bottle color, label text like "Blanc", "Rosé", "Brut") if not explicitly stated
 - "barcode": if a barcode is visible in any image, read the digits printed alongside/below it (typically 8-14 digits, EAN-13 or UPC-A) and return them as a string. Only return digits you can actually read — null if no barcode is visible or the digits aren't legible.
-- If the image is not a wine label, return {{"error": "not_a_wine_label"}}
+- If the image is not a wine or spirit label, return {{"error": "not_a_wine_label"}}
 
 Wine analysis rules:
 - "disposition": "D" = Drink Now, "H" = Hold, "P" = Past Peak
@@ -259,7 +262,7 @@ Extraction rules:
 - For receipts: extract wine items only (skip non-wine items like food, tax, tips, etc.)
 - "name" should include the wine name and style but NOT the winery/producer name
 - "vintage" must be a 4-digit year as an integer, or null if NV or not shown
-- "type" must be exactly one of: "red", "white", "rosé", "sparkling", "dessert"
+- "type" must be exactly one of: "red", "white", "rosé", "sparkling", "dessert", "spirit" ("spirit" for whisky, rum, gin, brandy and other distilled spirits)
 - "list_price" is the price as a number (e.g. 65.00). Use null only if truly unreadable.
 - "list_price_currency" should be the 3-letter currency code (USD, EUR, GBP, etc.)
 - "estimated_retail_price": estimated current retail price in {currency} for this wine as a number (e.g. 35.00). Use your knowledge of the wine market to estimate what this bottle currently sells for at a retail store. Use null only if truly unknown.
@@ -346,7 +349,7 @@ class BaseAIClient:
             return result
 
         # Validate and normalize
-        valid_types = {"red", "white", "rosé", "sparkling", "dessert"}
+        valid_types = set(WINE_TYPES)
         wine_type = result.get("type", "red")
         if wine_type not in valid_types:
             wine_type = "red"
@@ -437,7 +440,7 @@ class BaseAIClient:
         if not raw_wines:
             return {"error": "No wines found in the image"}
 
-        valid_types = {"red", "white", "rosé", "sparkling", "dessert"}
+        valid_types = set(WINE_TYPES)
         validated = []
 
         for i, w in enumerate(raw_wines):
@@ -593,6 +596,7 @@ Return ONLY a JSON object with these fields:
 }}
 
 Rules:
+- If Type is "spirit" (whisky, rum, gin, brandy and the like): spirits do not develop in the bottle, so "disposition" is "D" and "drink_by", "drink_window" and the wine-critic rating fields are null; "grape_variety" means the style (e.g. "Single Malt Scotch Whisky"); describe the spirit rather than a wine. The rules below are for wine.
 - "disposition": "D" = Drink Now, "H" = Hold, "P" = Past Peak
 - "drink_by": the LAST year of the drinking window — when the wine should be consumed by. Be conservative and realistic.
 - "drink_window": optimal drinking window as "YYYY-YYYY" range. This is what will be shown to the user.

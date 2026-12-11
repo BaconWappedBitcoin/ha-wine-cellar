@@ -194,11 +194,22 @@ def _cabinet_shape_error(fields: dict[str, Any]) -> str | None:
     return None
 
 
+def _is_spirit(wine: dict[str, Any]) -> bool:
+    """True for a whisky, rum, gin... (type "spirit").
+
+    Vivino lists only wine, and answers every query with *something*, so a
+    spirit sent there comes back "matched" to an unrelated wine. Every Vivino
+    lookup skips spirits. `type` is optional on the transient wines some
+    callers send, hence .get.
+    """
+    return wine.get("type") == "spirit"
+
+
 async def _auto_enrich_wine(hass: HomeAssistant, wine: dict[str, Any]) -> None:
     """Background task: enrich a newly added wine with Vivino data."""
     try:
         vivino = hass.data[DOMAIN].get("vivino")
-        if not vivino:
+        if not vivino or _is_spirit(wine):
             return
         parts = []
         if wine.get("winery"):
@@ -268,7 +279,7 @@ async def _auto_enrich_buy_list_item(hass: HomeAssistant, item: dict[str, Any]) 
     """Background task: enrich a buy list item with Vivino data."""
     try:
         vivino = hass.data[DOMAIN].get("vivino")
-        if not vivino:
+        if not vivino or _is_spirit(item):
             return
         parts = []
         if item.get("winery"):
@@ -1050,12 +1061,13 @@ async def ws_refresh_wine(
     # up directly — no query ambiguity, and its full vintage list lets us
     # pick the exact matching vintage rather than guess from search ranking.
     lookup = None
-    if wine.get("vivino_id"):
+    spirit = _is_spirit(wine)
+    if wine.get("vivino_id") and not spirit:
         lookup = await vivino.get_wine_by_id(
             wine["vivino_id"], wine.get("vintage"), language
         )
 
-    if not lookup:
+    if not lookup and not spirit:
         if not query:
             connection.send_result(msg["id"], {"error": "No name/winery to search."})
             return
@@ -1081,7 +1093,11 @@ async def ws_refresh_wine(
         )
         await storage.async_save()
         connection.send_result(msg["id"], {
-            "error": f"No confident Vivino match for '{query}'.",
+            "error": (
+                "Vivino does not list spirits."
+                if spirit
+                else f"No confident Vivino match for '{query}'."
+            ),
             "no_vivino_match": True,
             "ai_available": hass.data[DOMAIN].get("gemini") is not None,
         })
@@ -1372,14 +1388,15 @@ async def ws_batch_refresh_vivino(
             # directly — no query ambiguity, exact vintage from its own
             # vintage list. Falls back to text search if that fails.
             lookup = None
-            if wine.get("vivino_id"):
+            spirit = _is_spirit(wine)
+            if wine.get("vivino_id") and not spirit:
                 # fetch_extras=False: no search-page backfill per wine, as with
                 # search_wine below. Individual refresh still does it.
                 lookup = await vivino.get_wine_by_id(
                     wine["vivino_id"], wine.get("vintage"), language, fetch_extras=False
                 )
 
-            if not lookup:
+            if not lookup and not spirit:
                 if not query:
                     continue
 
@@ -1591,6 +1608,9 @@ async def ws_enrich_wine_vivino(
         return
 
     wine = msg["wine"]
+    if _is_spirit(wine):
+        connection.send_result(msg["id"], {"result": None})
+        return
     parts = []
     if wine.get("winery"):
         parts.append(wine["winery"])

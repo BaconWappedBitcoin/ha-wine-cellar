@@ -177,7 +177,9 @@ export const REMOVAL_REASONS = [
   { id: "other", label: "Other" },
 ] as const;
 
-export type WineType = "red" | "white" | "rosé" | "sparkling" | "dessert";
+// "spirit": whisky, rum, gin, brandy... (#13). A spirit uses grape_variety
+// for its style and has no drinking window; Vivino has no spirits.
+export type WineType = "red" | "white" | "rosé" | "sparkling" | "dessert" | "spirit";
 
 export const WINE_TYPE_COLORS: Record<WineType, string> = {
   red: "#722F37",
@@ -185,6 +187,7 @@ export const WINE_TYPE_COLORS: Record<WineType, string> = {
   rosé: "#E8A0BF",
   sparkling: "#D4E09B",
   dessert: "#DAA520",
+  spirit: "#B5651D",
 };
 
 export const WINE_TYPE_LABELS: Record<WineType, string> = {
@@ -193,7 +196,13 @@ export const WINE_TYPE_LABELS: Record<WineType, string> = {
   rosé: "Rosé",
   sparkling: "Sparkling",
   dessert: "Dessert",
+  spirit: "Spirit",
 };
+
+// What the grape_variety field means for a bottle of this type.
+export function grapeFieldLabel(type: string | undefined): string {
+  return type === "spirit" ? "Style" : "Grape Variety";
+}
 
 // Every physical (row, col) grid slot in a cabinet, in display order,
 // skipping rows configured as bulk/box storage zones.

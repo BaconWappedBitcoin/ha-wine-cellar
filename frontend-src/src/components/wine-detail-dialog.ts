@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { Wine, Cabinet, TastingNotes, WINE_TYPE_LABELS, WINE_TYPE_COLORS, WineType, REMOVAL_REASONS, getWineLocation } from "../models";
+import { Wine, Cabinet, TastingNotes, WINE_TYPE_LABELS, WINE_TYPE_COLORS, WineType, REMOVAL_REASONS, getWineLocation, grapeFieldLabel } from "../models";
 import { sharedStyles } from "../styles";
 import { resizeImageForStorage } from "../utils/image";
 import "./star-rating";
@@ -1016,7 +1016,7 @@ export class WineDetailDialog extends LitElement {
               @input=${(e: Event) => this._updateEditField("country", (e.target as HTMLInputElement).value)} />
           </div>
           <div class="form-group">
-            <label>Grape Variety</label>
+            <label>${grapeFieldLabel(d.type)}</label>
             <input type="text" .value=${d.grape_variety}
               @input=${(e: Event) => this._updateEditField("grape_variety", (e.target as HTMLInputElement).value)} />
           </div>
@@ -1302,7 +1302,7 @@ export class WineDetailDialog extends LitElement {
                     ? html`<div class="detail-item"><span class="detail-label">Country</span><span class="detail-value">${wine.country}</span></div>`
                     : nothing}
                   ${wine.grape_variety
-                    ? html`<div class="detail-item"><span class="detail-label">Grape</span><span class="detail-value">${wine.grape_variety}</span></div>`
+                    ? html`<div class="detail-item"><span class="detail-label">${wine.type === "spirit" ? "Style" : "Grape"}</span><span class="detail-value">${wine.grape_variety}</span></div>`
                     : nothing}
                   ${wine.price
                     ? html`<div class="detail-item"><span class="detail-label">${this.mode === "winelist" ? "Price" : "Purchase Price"}</span><span class="detail-value">${this.currency} ${wine.price.toFixed(2)}</span></div>`

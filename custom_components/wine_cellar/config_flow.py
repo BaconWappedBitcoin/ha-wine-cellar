@@ -35,6 +35,7 @@ from .const import (
     DEFAULT_VIVINO_MODE,
     DOMAIN,
     VIVINO_MODES,
+    WINE_TYPES,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -98,7 +99,7 @@ class WineCellarOptionsFlow(OptionsFlow):
                     vol.Optional(
                         "default_wine_type",
                         default=current.get("default_wine_type", "red"),
-                    ): vol.In(["red", "white", "rosé", "sparkling", "dessert"]),
+                    ): vol.In(WINE_TYPES),
                     vol.Optional(
                         CONF_AI_PROVIDER,
                         default=current.get(CONF_AI_PROVIDER, DEFAULT_AI_PROVIDER),
