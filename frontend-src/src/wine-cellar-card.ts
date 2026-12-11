@@ -3,7 +3,7 @@ import { customElement, property, state } from "lit/decorators.js";
 import { sharedStyles } from "./styles";
 import { Wine, Cabinet, CellarStats, WINE_TYPE_COLORS, WineType, StorageRow, StorageRowType, BOX_SIZES, getRackSlots, getWineLocation } from "./models";
 import { matchesQuery } from "./utils/search";
-import { setLanguage, t, tn } from "./i18n/index";
+import { getLanguage, setLanguage, t, tn } from "./i18n/index";
 import { Finding, analyzeArrangement } from "./utils/arrange";
 
 import "./components/arrangement-dialog";
@@ -44,6 +44,7 @@ export class WineCellarCard extends LitElement {
   @property({ attribute: false }) hass: any;
 
   @state() private _config?: WineCellarCardConfig;
+  private _languageChanged = false;
   @state() private _wines: Wine[] = [];
   @state() private _cabinets: Cabinet[] = [];
   @state() private _stats: CellarStats | null = null;
@@ -546,8 +547,30 @@ export class WineCellarCard extends LitElement {
   // option or the HA user's language, so every child renders in it too.
   willUpdate(changed: PropertyValues) {
     if (changed.has("hass") || changed.has("_config")) {
+      const before = getLanguage();
       setLanguage(this._config?.language || this.hass?.locale?.language || this.hass?.language);
+      this._languageChanged = getLanguage() !== before;
     }
+  }
+
+  // Child components re-render only when their own properties change, so a
+  // language switch after load (the HA profile language, or the card's
+  // `language` option) would leave them in the old language. Ask every
+  // Lit element inside the card to render again.
+  updated(changed: PropertyValues) {
+    super.updated(changed);
+    if (!this._languageChanged) return;
+    this._languageChanged = false;
+    const refresh = (root: ShadowRoot | null) => {
+      if (!root) return;
+      for (const el of Array.from(root.querySelectorAll("*"))) {
+        if (el instanceof LitElement) {
+          el.requestUpdate();
+          refresh(el.shadowRoot);
+        }
+      }
+    };
+    refresh(this.shadowRoot);
   }
 
   setConfig(config: WineCellarCardConfig) {

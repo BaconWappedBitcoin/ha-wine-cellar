@@ -1,4 +1,241 @@
 // fr translation of ../en/card.ts. Same keys and {placeholders};
 // translate values only. Missing keys fall back to English.
 export default {
+  config_cabinets_per_row: "cabinets_per_row doit être un nombre entier de 1 à 12",
+  loading: "Chargement de la cave...",
+  credit: "créé à l’origine par {author}",
+  zone_fallback: "Zone",
+  storage_fallback: "Rangement",
+  slot: "Emplacement {n}",
+  slot_empty: "Vide",
+  nv: "NM",
+  add_slot: "Ajouter un emplacement",
+  delete_slot_title: "Supprimer cet emplacement",
+
+  depth: {
+    front: "Devant",
+    second: "2e",
+    third: "3e",
+    fourth: "4e",
+    fifth: "5e",
+    sixth: "6e",
+    nth: "{n}e",
+  },
+
+  header: {
+    ai_batch_title: "Analyse IA complète de tous les vins (maturité, notes, prix, description)",
+    ai_scanning: "Analyse IA...",
+    ai_batch_scan: "Analyse IA groupée",
+    vivino_batch_title: "Actualiser tous les vins depuis Vivino (notes, prix, description)",
+    vivino_scanning: "Analyse Vivino...",
+    vivino_batch_scan: "Analyse Vivino groupée",
+    vivino_sync_title: "Synchronisation bidirectionnelle : importer depuis Vivino et renvoyer vos modifications Cork Dork",
+    vivino_import_title: "Importer votre cave et vos envies Vivino dans Cork Dork (n’écrit jamais sur Vivino)",
+    vivino_syncing: "Synchro Vivino...",
+    vivino_importing: "Import Vivino...",
+    vivino_sync: "Synchro Vivino",
+    vivino_import: "Import Vivino",
+    scan_list_title: "Scanner une carte des vins ou un ticket pour les notes et le rapport qualité-prix",
+    scan_list: "Scanner une carte",
+    inventory_title: "Parcourir tout l’inventaire de la cave",
+    inventory: "Inventaire",
+    add_wine: "Ajouter un vin",
+  },
+
+  banner: {
+    copying: "Copie de « {name} » — touchez des cases vides ou des zones vrac/caisse pour placer les copies",
+    moving: "Déplacement de « {name} » — touchez une case pour le placer",
+    placing: "Placement de « {name} » — touchez une case de votre cave",
+  },
+
+  stats: {
+    bottles: { one: "bouteille", other: "bouteilles" },
+    capacity: "capacité",
+    available: "disponibles",
+    value: "valeur",
+    tidy_ups: { one: "rangement suggéré", other: "rangements suggérés" },
+    tidy_ups_title: "Suggestions tirées de l’emplacement actuel de vos bouteilles",
+  },
+
+  tabs: {
+    all_sections: "Toutes les sections",
+    unassigned: "Non rangés ({count})",
+    buy_list: "Liste d’achats ({count})",
+    manage_racks: "Gérer les casiers",
+    settings: "Réglages Vivino/IA",
+  },
+
+  removal: {
+    title: "Bouteilles retirées sur Vivino — choisissez lesquelles retirer ici",
+    unknown_wine: "Vin inconnu",
+    choose: "choisir {count}",
+    hint: "Les candidates sont entourées en orange ci-dessous — cliquez sur la bouteille qui n’est réellement plus là.",
+  },
+
+  removal_confirm: {
+    title: "Retirer cette bouteille ?",
+    position: "{position} · retirée sur Vivino, archivée dans l’historique ici",
+    button: "Retirer cette bouteille",
+  },
+
+  position: {
+    cabinet_fallback: "Cave",
+    zone: "zone {zone}",
+    row_slot: "rangée {row}, emplacement {slot}",
+  },
+
+  conflict: {
+    title: "Conflits de synchro — les deux côtés ont changé ; à vous de trancher",
+    label_fallback: "Vin Vivino {id}",
+    counts: "Vivino : {vivino} · ici : {here}",
+    hint: "Vos bouteilles sont entourées ci-dessous. Corrigez-les si besoin (ouvrez une bouteille pour la retirer, collez pour en ajouter), puis confirmez :",
+    syncing: "Synchronisation avec Vivino...",
+    confirm_button: "Cork Dork a raison — mettre Vivino à {count}",
+    confirm_title: "Synchroniser ce nombre avec Vivino ?",
+    confirm_body: {
+      one: "Vivino sera mis à {count} bouteille — le nombre actuel dans Cork Dork. L’ajustement apparaît dans l’historique de votre cave Vivino et peut y être annulé.",
+      other: "Vivino sera mis à {count} bouteilles — le nombre actuel dans Cork Dork. L’ajustement apparaît dans l’historique de votre cave Vivino et peut y être annulé.",
+    },
+    confirm_yes: "Oui — mettre à jour Vivino",
+  },
+
+  buy_list: {
+    empty: "Votre liste d’achats est vide",
+    empty_hint: "Utilisez 🛒 Liste d’achats dans Ajouter un vin, ou 🛒 Acheter dans le scanner de carte",
+    move_to_cellar_title: "Mettre en cave",
+    cellar_button: "En cave",
+    remove_title: "Retirer de la liste d’achats",
+  },
+
+  unassigned_hint: "Ces vins ne sont rangés dans aucun casier. Touchez un vin pour voir ses détails, puis utilisez Déplacer pour le ranger.",
+
+  disposition: {
+    drink: "À boire",
+    hold: "À garder",
+    past_peak: "Passé",
+  },
+
+  no_matches: "Aucun vin ne correspond à votre recherche",
+  empty_title: "Votre cave est vide",
+  empty_hint: "Touchez « Ajouter un vin » pour commencer votre collection",
+
+  vivino_batch: {
+    photos_question: "Certains vins ont déjà une photo. Que faire de ces photos ?",
+    ai_fallback: "Essayer l’IA pour les vins sans correspondance Vivino fiable",
+    keep_photos: "Garder mes photos",
+    replace_photos: "Remplacer par les photos Vivino",
+  },
+
+  ai_batch: {
+    confirm_title: "Lancer l’analyse IA groupée ?",
+    confirm_body: {
+      one: "Une analyse IA complète sera lancée sur {count} vin, avec un appel API par bouteille. Cela peut prendre du temps et consommer beaucoup de quota IA.",
+      other: "Une analyse IA complète sera lancée sur les {count} vins, avec un appel API par bouteille. Cela peut prendre du temps et consommer beaucoup de quota IA.",
+    },
+    run: { one: "Lancer sur {count} vin", other: "Lancer sur {count} vins" },
+  },
+
+  depth_panel: {
+    title: "Rangée {row}, col. {col}",
+    deep: "{count}/{max} en profondeur",
+  },
+
+  zone_panel: {
+    bottles: "{count}/{capacity} bouteilles",
+    stored: "{count}/{capacity} rangées",
+    sort_title: "Renuméroter les emplacements selon la date d’ajout des bouteilles",
+    sorting: "Tri…",
+    sort_by_date: "Trier par date",
+    sort_confirm_title: "Réordonner par date d’ajout ?",
+    sort_confirm_body: "Chaque bouteille de {zone} passe à l’emplacement correspondant à sa date d’ajout. Tout ordre défini à la main est perdu. L’emplacement 1 est le plus accessible.",
+    oldest_first: "Plus anciennes d’abord",
+    oldest_first_title: "L’emplacement 1 contient la bouteille présente depuis le plus longtemps — pour un bac rempli en ligne",
+    newest_first: "Plus récentes d’abord",
+    newest_first_title: "L’emplacement 1 contient la dernière bouteille ajoutée — pour un bac empilé, où la plus récente est au-dessus",
+    box_header: "Caisse {n} ({size} bouteilles)",
+    box_size_option: "{size} btl",
+    add_box: "Ajouter une caisse",
+  },
+
+  rack_panel: {
+    bottles: "{count}/{total} bouteilles",
+    deep: "{count} en profondeur",
+  },
+
+  confirm: {
+    delete_zone_slot: "Supprimer l’emplacement {n} ?",
+    delete_zone_slot_wine: "Supprimer l’emplacement {n} ? « {name} » sera déplacé vers Non rangés.",
+    delete_rack_slot: "Supprimer cet emplacement ?",
+    delete_rack_slot_wine: "Supprimer cet emplacement ? « {name} » sera déplacé vers Non rangés.",
+  },
+
+  toast: {
+    zone_full_paste: "« {name} » est plein — impossible de coller ici.",
+    zone_full_move: "« {name} » est plein — impossible de déplacer ici.",
+    resize_zone_failed: "Échec du redimensionnement de la zone",
+    resize_rack_failed: "Échec du redimensionnement du casier",
+    rack_min_size: "Le casier ne peut pas être plus petit",
+    slot_deleted: "Emplacement supprimé",
+    slot_deleted_unassigned: "Emplacement supprimé, vin non rangé",
+    delete_slot_failed: "Échec de la suppression de l’emplacement",
+    wine_reordered: "Vin réordonné",
+    reorder_failed: "Échec du réordonnancement du vin",
+    sorted_newest: "Plus récentes d’abord",
+    sorted_oldest: "Plus anciennes d’abord",
+    sort_failed: "Échec du tri",
+    wine_unassigned: "Ce vin n’est pas rangé",
+    located_in: "Dans {location}",
+    moved_wine: "« {name} » déplacé",
+    wine_moved: "Vin déplacé",
+    wines_swapped: "Vins échangés",
+    move_failed: "Échec du déplacement du vin",
+    move_undo_failed: "Le déplacement a échoué et n’a pas pu être annulé — vérifiez les deux emplacements",
+    tap_to_move: "Touchez une case pour déplacer « {name} »",
+    tap_to_place: "Touchez une case pour placer « {name} »",
+    copied: "« {name} » copié — touchez des cases vides ou des zones vrac/caisse pour coller",
+    pasted: "Vin collé ! Touchez d’autres cases vides ou cliquez sur ✕ pour arrêter.",
+    paste_failed: "Échec du collage du vin.",
+    moved_to_cellar: "« {name} » mis en cave",
+    move_to_cellar_failed: "Échec de la mise en cave",
+    removed_from_buy_list: "Retiré de la liste d’achats",
+    remove_from_buy_list_failed: "Échec du retrait de la liste d’achats",
+    dismiss_failed: "Impossible d’ignorer la suggestion",
+    language_failed: "Échec du changement de langue",
+    currency_failed: "Échec du changement de devise",
+    ai_fallback_failed: "Échec du changement du réglage de secours IA",
+
+    errors: { one: "({count} erreur)", other: "({count} erreurs)" },
+    ai_batch_running: "Analyse IA complète de tous les vins en cours...",
+    ai_batch_failed_reason: "Échec de l’analyse IA groupée : {error}",
+    ai_batch_complete: "Analyse IA groupée terminée ! {updated}/{total} mis à jour",
+    ai_batch_failed: "Échec de l’analyse IA groupée.",
+    vivino_batch_running: "Actualisation de tous les vins depuis Vivino...",
+    vivino_batch_failed_reason: "Échec de l’analyse Vivino groupée : {error}",
+    vivino_batch_complete: "Analyse Vivino groupée terminée ! {updated}/{total} mis à jour",
+    photos_updated: { one: "{count} photo mise à jour", other: "{count} photos mises à jour" },
+    photos_kept: { one: "{count} conservée", other: "{count} conservées" },
+    ai_used: { one: "{count} via l’IA à la place", other: "{count} via l’IA à la place" },
+    no_match: { one: "{count} sans aucune correspondance", other: "{count} sans aucune correspondance" },
+    vivino_batch_failed: "Échec de l’actualisation Vivino groupée.",
+
+    vivino_updated: { one: "Vivino mis à jour à {count} bouteille.", other: "Vivino mis à jour à {count} bouteilles." },
+    vivino_update_failed: "Échec de la mise à jour de Vivino.",
+    bottle_removed_more: { one: "Bouteille retirée — encore {count} à choisir", other: "Bouteille retirée — encore {count} à choisir" },
+    bottle_removed_all: "Bouteille retirée — tous les retraits Vivino sont traités",
+    remove_bottle_failed: "Échec du retrait de la bouteille.",
+
+    vivino_syncing: "Synchronisation de votre cave et de vos envies Vivino...",
+    vivino_importing: "Import de votre cave et de vos envies Vivino...",
+    vivino_sync_failed_reason: "Échec de la synchro Vivino : {error}",
+    vivino_import_failed_reason: "Échec de l’import Vivino : {error}",
+    vivino_sync_failed: "Échec de la synchro Vivino.",
+    vivino_import_failed: "Échec de l’import Vivino.",
+    vivino_sync_complete: { one: "Synchro Vivino terminée ! {count} bouteille importée", other: "Synchro Vivino terminée ! {count} bouteilles importées" },
+    vivino_import_complete: { one: "Import Vivino terminé ! {count} bouteille importée", other: "Import Vivino terminé ! {count} bouteilles importées" },
+    sync_removed: { one: "· {count} bouteille retirée", other: "· {count} bouteilles retirées" },
+    sync_wishlist: { one: "+ {count} à la liste d’achats", other: "+ {count} à la liste d’achats" },
+    sync_pushed: { one: "({count} envoyée à Vivino)", other: "({count} envoyées à Vivino)" },
+    sync_removal_choices: { one: "— {count} retrait attend votre choix", other: "— {count} retraits attendent votre choix" },
+    sync_conflicts: { one: "— {count} conflit attend votre décision", other: "— {count} conflits attendent votre décision" },
+  },
 };

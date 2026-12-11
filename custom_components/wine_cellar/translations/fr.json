@@ -1,0 +1,189 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Cork Dork",
+        "description": "Configurer Cork Dork. Cela crée un inventaire de vins avec des sections de cave par défaut. Vous pourrez personnaliser la disposition après la configuration.",
+        "data": {}
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Cork Dork est déjà configuré."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options de Cork Dork",
+        "description": "Pour synchroniser votre cave Vivino, collez l’URL de la page de votre cave et votre cookie de session Vivino (voir la documentation : docs/vivino-import.md). Le cookie est vérifié auprès de votre cave lors de l’enregistrement.",
+        "data": {
+          "default_wine_type": "Type de vin par défaut pour les nouvelles entrées",
+          "ai_provider": "Fournisseur d’IA",
+          "gemini_api_key": "Clé API Google Gemini (utilisée si le fournisseur est Google Gemini)",
+          "gemini_model": "Nom du modèle Gemini",
+          "ai_base_url": "URL de base de l’IA (utilisée si le fournisseur est compatible OpenAI)",
+          "ai_api_key": "Clé API de l’IA (jeton Bearer)",
+          "ai_model": "Nom du modèle d’IA",
+          "vivino_cellar_url": "URL de la page de votre cave Vivino",
+          "vivino_session_cookie": "Cookie de session Vivino (depuis votre navigateur connecté)",
+          "vivino_mode": "Mode Vivino",
+          "vivino_auto_sync": "Synchroniser automatiquement la cave Vivino deux fois par jour"
+        },
+        "data_description": {
+          "gemini_model": "Format : gemini-3.6-flash",
+          "ai_base_url": "Format : https://host ou https://host/votre-chemin — avec ou sans /v1/chat/completions à la fin, les deux fonctionnent",
+          "ai_api_key": "Envoyée dans l’en-tête Authorization: Bearer suivi de cette clé",
+          "ai_model": "Format : le nom exact du modèle attendu par votre fournisseur, par ex. gemini-3.6-flash",
+          "vivino_cellar_url": "Ouvrez votre cave dans un navigateur et copiez l’adresse depuis la barre d’adresse. Elle se termine par /cellars/ suivi du numéro de votre cave.",
+          "vivino_mode": "Le mode Import reproduit votre cave Vivino dans Cork Dork et n’écrit jamais sur votre compte Vivino. Le mode Synchroniser renvoie aussi vers Vivino les bouteilles que vous ajoutez ou buvez dans Cork Dork — en mode Import, gérez le nombre de vos bouteilles dans Vivino."
+        }
+      }
+    },
+    "error": {
+      "ai_provider_incomplete": "L’URL de base, la clé API et le modèle sont tous requis pour un fournisseur compatible OpenAI.",
+      "ai_provider_invalid_auth": "La clé API de l’IA a été refusée par le point d’accès.",
+      "ai_provider_cannot_connect": "Impossible de se connecter à l’URL de base de l’IA. Vérifiez l’adresse et réessayez.",
+      "vivino_invalid_auth": "Vivino a refusé le cookie de session — il est peut-être expiré ou incorrect. Collez-en un nouveau depuis votre navigateur connecté.",
+      "vivino_cannot_connect": "Impossible de joindre Vivino — vérifiez votre connexion réseau et réessayez.",
+      "vivino_incomplete": "Saisissez à la fois l’URL de la cave et le cookie de session, ou laissez les deux vides pour désactiver la connexion."
+    }
+  },
+  "selector": {
+    "vivino_mode": {
+      "options": {
+        "import": "Import (sens unique — n’écrit jamais sur Vivino)",
+        "sync": "Synchroniser (bidirectionnel — renvoie vos modifications vers Vivino)"
+      }
+    }
+  },
+  "services": {
+    "add_wine": {
+      "name": "Ajouter un vin",
+      "description": "Ajouter une bouteille de vin à la cave",
+      "fields": {
+        "name": {
+          "name": "Nom",
+          "description": "Nom du vin"
+        },
+        "winery": {
+          "name": "Domaine",
+          "description": "Nom du domaine"
+        },
+        "type": {
+          "name": "Type",
+          "description": "Type de vin"
+        },
+        "vintage": {
+          "name": "Millésime",
+          "description": "Année du millésime"
+        },
+        "cabinet_id": {
+          "name": "Cave",
+          "description": "ID de la cave où placer le vin"
+        },
+        "row": {
+          "name": "Rangée",
+          "description": "Position de la rangée dans la cave (à partir de 0)"
+        },
+        "col": {
+          "name": "Colonne",
+          "description": "Position de la colonne dans la cave (à partir de 0)"
+        },
+        "barcode": {
+          "name": "Code-barres",
+          "description": "Code-barres du vin"
+        }
+      }
+    },
+    "remove_wine": {
+      "name": "Retirer un vin",
+      "description": "Retirer une bouteille de vin de la cave. Elle est archivée dans l’historique et peut y être restaurée. Échoue si aucun vin n’a cet ID. Renvoie le retrait (wine_id, reason, removed_at) en cas d’appel avec une variable de réponse.",
+      "fields": {
+        "wine_id": {
+          "name": "ID du vin",
+          "description": "L’ID unique du vin à retirer"
+        },
+        "reason": {
+          "name": "Motif",
+          "description": "Pourquoi la bouteille a quitté la cave"
+        },
+        "removed_at": {
+          "name": "Retirée le",
+          "description": "Quand la bouteille a été retirée, si ce n’est pas maintenant (par exemple une bouteille bue hier). Une heure sans fuseau horaire est interprétée dans l’heure locale de Home Assistant."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Note libre conservée dans l’entrée de l’historique"
+        }
+      }
+    },
+    "move_wine": {
+      "name": "Déplacer un vin",
+      "description": "Déplacer une bouteille vers un emplacement de casier (cabinet_id + row + col), un bac (cabinet_id + zone), le prochain emplacement libre (next_free) ou vers Non rangés (cabinet_id vide). Échoue si le vin n’existe pas, si l’emplacement n’est pas dans le casier ou si une autre bouteille l’occupe déjà. Renvoie le vin déplacé en cas d’appel avec une variable de réponse.",
+      "fields": {
+        "wine_id": {
+          "name": "ID du vin",
+          "description": "L’ID unique du vin à déplacer"
+        },
+        "cabinet_id": {
+          "name": "Cave",
+          "description": "ID de la cave cible ; laissez vide pour ne plus ranger la bouteille"
+        },
+        "row": {
+          "name": "Rangée",
+          "description": "Position de la rangée cible (à partir de 0) ; pour les emplacements de casier"
+        },
+        "col": {
+          "name": "Colonne",
+          "description": "Position de la colonne cible (à partir de 0) ; pour les emplacements de casier"
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "Bac cible, sous la forme \"storage-N\" où N est la rangée du casier que le bac remplace. Laissez vide pour un emplacement de casier."
+        },
+        "depth": {
+          "name": "Profondeur",
+          "description": "Position de l’avant vers l’arrière dans un emplacement (0 = devant), ou position de la bouteille dans un bac."
+        },
+        "next_free": {
+          "name": "Prochain emplacement libre",
+          "description": "Choisir l’emplacement automatiquement : la première place libre dans le bac indiqué (zone), ou dans le casier de la cave à partir de row/col s’ils sont indiqués (sinon à partir de l’emplacement 1), de l’avant vers l’arrière puis à l’emplacement suivant. Échoue s’il n’y a pas de place. N’indiquez pas depth dans ce cas."
+        }
+      }
+    },
+    "get_wines": {
+      "name": "Obtenir les vins",
+      "description": "Renvoyer les bouteilles de la cave en réponse (un enregistrement par bouteille). Appelez avec une variable de réponse.",
+      "fields": {
+        "cabinet_id": {
+          "name": "Cave",
+          "description": "Ne renvoyer que les bouteilles de cette cave. Une valeur vide renvoie les bouteilles non rangées ; omettez le champ pour toutes les bouteilles."
+        }
+      }
+    },
+    "get_cabinets": {
+      "name": "Obtenir les caves",
+      "description": "Renvoyer chaque cave (casier) avec sa disposition, sa capacité et son nombre actuel de bouteilles, ainsi que le nombre de bouteilles non rangées. Appelez avec une variable de réponse."
+    },
+    "scan_barcode": {
+      "name": "Scanner un code-barres",
+      "description": "Rechercher les infos d’un vin à partir d’un code-barres et déclencher un événement avec les résultats",
+      "fields": {
+        "barcode": {
+          "name": "Code-barres",
+          "description": "Le code-barres à rechercher"
+        }
+      }
+    },
+    "sync_vivino": {
+      "name": "Synchroniser Vivino",
+      "description": "Importer votre cave et votre liste d’envies Vivino dans Cork Dork. Les nouvelles bouteilles de la cave sont ajoutées comme vins non rangés et les vins de la liste d’envies vont dans la liste d’achats. Nécessite les identifiants Vivino dans les options de l’intégration.",
+      "fields": {
+        "target": {
+          "name": "Cible",
+          "description": "Ce qu’il faut synchroniser depuis votre compte Vivino. \"cellar\" est la cave Vivino Premium ; \"my_wines\" importe vos vins notés/scannés dont le nombre de bouteilles est supérieur à zéro (les vins notés sans bouteille sont ignorés) ; \"wishlist\" va dans la liste d’achats. \"all\" synchronise tout ce qui est disponible."
+        }
+      }
+    }
+  }
+}

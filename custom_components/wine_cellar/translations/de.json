@@ -1,0 +1,189 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Cork Dork",
+        "description": "Cork Dork einrichten. Dabei wird ein Weinbestand mit Standard-Regalbereichen angelegt. Den Aufbau kannst du nach der Einrichtung anpassen.",
+        "data": {}
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Cork Dork ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Cork Dork-Optionen",
+        "description": "Um deinen Vivino-Keller zu synchronisieren, füge die URL deiner Kellerseite und dein Vivino-Sitzungscookie ein (siehe Doku: docs/vivino-import.md). Das Cookie wird beim Speichern an deinem Keller geprüft.",
+        "data": {
+          "default_wine_type": "Standard-Weintyp für neue Einträge",
+          "ai_provider": "KI-Anbieter",
+          "gemini_api_key": "Google Gemini-API-Schlüssel (wird verwendet, wenn der Anbieter Google Gemini ist)",
+          "gemini_model": "Name des Gemini-Modells",
+          "ai_base_url": "KI-Basis-URL (wird verwendet, wenn der Anbieter OpenAI-kompatibel ist)",
+          "ai_api_key": "KI-API-Schlüssel (Bearer-Token)",
+          "ai_model": "Name des KI-Modells",
+          "vivino_cellar_url": "URL der Vivino-Kellerseite",
+          "vivino_session_cookie": "Vivino-Sitzungscookie (aus deinem angemeldeten Browser)",
+          "vivino_mode": "Vivino-Modus",
+          "vivino_auto_sync": "Vivino-Keller automatisch zweimal täglich synchronisieren"
+        },
+        "data_description": {
+          "gemini_model": "Format: gemini-3.6-flash",
+          "ai_base_url": "Format: https://host oder https://host/dein-pfad — mit oder ohne abschließendes /v1/chat/completions, beides funktioniert",
+          "ai_api_key": "Wird als Header Authorization: Bearer gefolgt von diesem Schlüssel gesendet",
+          "ai_model": "Format: der genaue Modellname, den dein Anbieter erwartet, z. B. gemini-3.6-flash",
+          "vivino_cellar_url": "Öffne deinen Keller im Browser und kopiere die Adresse aus der Adressleiste. Sie endet mit /cellars/ und deiner Kellernummer.",
+          "vivino_mode": "Import spiegelt deinen Vivino-Keller in Cork Dork und schreibt nie in dein Vivino-Konto. Synchronisieren überträgt außerdem Flaschen, die du in Cork Dork hinzufügst oder trinkst, zurück an Vivino — im Import-Modus verwaltest du deine Flaschenanzahl in Vivino."
+        }
+      }
+    },
+    "error": {
+      "ai_provider_incomplete": "Basis-URL, API-Schlüssel und Modell sind für einen OpenAI-kompatiblen Anbieter alle erforderlich.",
+      "ai_provider_invalid_auth": "Der KI-API-Schlüssel wurde vom Endpunkt abgelehnt.",
+      "ai_provider_cannot_connect": "Keine Verbindung zur KI-Basis-URL möglich. Prüfe die Adresse und versuch es erneut.",
+      "vivino_invalid_auth": "Vivino hat das Sitzungscookie abgelehnt — es ist möglicherweise abgelaufen oder falsch. Füge ein neues aus deinem angemeldeten Browser ein.",
+      "vivino_cannot_connect": "Vivino ist nicht erreichbar — prüfe deine Netzwerkverbindung und versuch es erneut.",
+      "vivino_incomplete": "Gib sowohl die Keller-URL als auch das Sitzungscookie ein, oder lass beide leer, um die Verbindung zu deaktivieren."
+    }
+  },
+  "selector": {
+    "vivino_mode": {
+      "options": {
+        "import": "Import (einseitig — schreibt nie in Vivino)",
+        "sync": "Synchronisieren (beidseitig — überträgt deine Änderungen zurück an Vivino)"
+      }
+    }
+  },
+  "services": {
+    "add_wine": {
+      "name": "Wein hinzufügen",
+      "description": "Eine Weinflasche zum Keller hinzufügen",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Weinname"
+        },
+        "winery": {
+          "name": "Weingut",
+          "description": "Name des Weinguts"
+        },
+        "type": {
+          "name": "Typ",
+          "description": "Weintyp"
+        },
+        "vintage": {
+          "name": "Jahrgang",
+          "description": "Jahrgang (Jahr)"
+        },
+        "cabinet_id": {
+          "name": "Regal",
+          "description": "ID des Regals, in das der Wein kommt"
+        },
+        "row": {
+          "name": "Reihe",
+          "description": "Reihe im Regal (ab 0 gezählt)"
+        },
+        "col": {
+          "name": "Spalte",
+          "description": "Spalte im Regal (ab 0 gezählt)"
+        },
+        "barcode": {
+          "name": "Barcode",
+          "description": "Barcode des Weins"
+        }
+      }
+    },
+    "remove_wine": {
+      "name": "Wein entfernen",
+      "description": "Eine Weinflasche aus dem Keller entfernen. Sie wird im Verlauf archiviert und kann von dort wiederhergestellt werden. Schlägt fehl, wenn kein Wein diese ID hat. Gibt die Entnahme (wine_id, reason, removed_at) zurück, wenn mit einer Antwortvariable aufgerufen.",
+      "fields": {
+        "wine_id": {
+          "name": "Wein-ID",
+          "description": "Die eindeutige ID des zu entfernenden Weins"
+        },
+        "reason": {
+          "name": "Grund",
+          "description": "Warum die Flasche den Keller verlassen hat"
+        },
+        "removed_at": {
+          "name": "Entfernt am",
+          "description": "Wann die Flasche entfernt wurde, falls nicht jetzt (zum Beispiel eine gestern getrunkene Flasche). Eine Zeit ohne Zeitzone gilt als lokale Zeit von Home Assistant."
+        },
+        "notes": {
+          "name": "Notizen",
+          "description": "Freitext-Notiz, die am Verlaufseintrag gespeichert wird"
+        }
+      }
+    },
+    "move_wine": {
+      "name": "Wein verschieben",
+      "description": "Eine Weinflasche auf einen Regalplatz (cabinet_id + row + col), in ein Fach (cabinet_id + zone), auf den nächsten freien Platz (next_free) oder nach „Nicht zugeordnet“ (leere cabinet_id) verschieben. Schlägt fehl, wenn der Wein nicht existiert, der Platz nicht im Regal liegt oder dort bereits eine andere Flasche ist. Gibt den verschobenen Wein zurück, wenn mit einer Antwortvariable aufgerufen.",
+      "fields": {
+        "wine_id": {
+          "name": "Wein-ID",
+          "description": "Die eindeutige ID des zu verschiebenden Weins"
+        },
+        "cabinet_id": {
+          "name": "Regal",
+          "description": "ID des Zielregals; leer lassen, um die Zuordnung der Flasche aufzuheben"
+        },
+        "row": {
+          "name": "Reihe",
+          "description": "Zielreihe (ab 0 gezählt); für Regalplätze"
+        },
+        "col": {
+          "name": "Spalte",
+          "description": "Zielspalte (ab 0 gezählt); für Regalplätze"
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "Zielfach im Format \"storage-N\", wobei N die Regalreihe ist, die das Fach ersetzt. Für einen Regalplatz leer lassen."
+        },
+        "depth": {
+          "name": "Tiefe",
+          "description": "Position von vorne nach hinten innerhalb eines Platzes (0 = vorne) oder die Position der Flasche in einem Fach."
+        },
+        "next_free": {
+          "name": "Nächster freier Platz",
+          "description": "Platz automatisch wählen: den ersten freien Platz im angegebenen Fach (zone) oder im Regal, ab row/col falls angegeben (sonst ab Platz 1), von vorne nach hinten und dann weiter zum nächsten Platz. Schlägt fehl, wenn kein Platz frei ist. Lass depth dabei weg."
+        }
+      }
+    },
+    "get_wines": {
+      "name": "Weine abrufen",
+      "description": "Die Flaschen im Keller als Antwort zurückgeben (ein Datensatz pro Flasche). Mit einer Antwortvariable aufrufen.",
+      "fields": {
+        "cabinet_id": {
+          "name": "Regal",
+          "description": "Nur Flaschen in diesem Regal zurückgeben. Ein leerer Wert gibt die nicht zugeordneten Flaschen zurück; lass das Feld weg, um alle Flaschen zu erhalten."
+        }
+      }
+    },
+    "get_cabinets": {
+      "name": "Regale abrufen",
+      "description": "Jedes Regal mit Aufbau, Kapazität und aktueller Flaschenanzahl zurückgeben, dazu die Anzahl nicht zugeordneter Flaschen. Mit einer Antwortvariable aufrufen."
+    },
+    "scan_barcode": {
+      "name": "Barcode scannen",
+      "description": "Weininfos anhand eines Barcodes suchen und ein Ereignis mit den Ergebnissen auslösen",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "Der zu suchende Barcode"
+        }
+      }
+    },
+    "sync_vivino": {
+      "name": "Vivino synchronisieren",
+      "description": "Deinen Vivino-Keller und deine Wunschliste in Cork Dork importieren. Neue Kellerflaschen werden als nicht zugeordnete Weine hinzugefügt, Weine der Wunschliste kommen auf die Einkaufsliste. Erfordert Vivino-Zugangsdaten in den Integrationsoptionen.",
+      "fields": {
+        "target": {
+          "name": "Ziel",
+          "description": "Was aus deinem Vivino-Konto synchronisiert wird. \"cellar\" ist der Vivino Premium Wine Cellar; \"my_wines\" importiert deine bewerteten/gescannten Weine mit einer Flaschenanzahl größer als null (bewertete Weine ohne Flaschen werden übersprungen); \"wishlist\" kommt auf die Einkaufsliste. \"all\" synchronisiert alles Verfügbare."
+        }
+      }
+    }
+  }
+}

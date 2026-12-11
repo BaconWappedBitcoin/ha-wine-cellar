@@ -1,4 +1,241 @@
 // da translation of ../en/card.ts. Same keys and {placeholders};
 // translate values only. Missing keys fall back to English.
 export default {
+  config_cabinets_per_row: "cabinets_per_row skal være et helt tal fra 1 til 12",
+  loading: "Indlæser vinkælder...",
+  credit: "oprindeligt lavet af {author}",
+  zone_fallback: "Zone",
+  storage_fallback: "Opbevaring",
+  slot: "Plads {n}",
+  slot_empty: "Tom",
+  nv: "NV",
+  add_slot: "Tilføj plads",
+  delete_slot_title: "Slet denne plads",
+
+  depth: {
+    front: "Forrest",
+    second: "2.",
+    third: "3.",
+    fourth: "4.",
+    fifth: "5.",
+    sixth: "6.",
+    nth: "{n}.",
+  },
+
+  header: {
+    ai_batch_title: "Fuld AI-analyse af alle vine (vurdering, bedømmelser, pris, beskrivelse)",
+    ai_scanning: "AI-scanner...",
+    ai_batch_scan: "AI-massescanning",
+    vivino_batch_title: "Opdater alle vine fra Vivino (bedømmelser, pris, beskrivelse)",
+    vivino_scanning: "Vivino-scanner...",
+    vivino_batch_scan: "Vivino-massescanning",
+    vivino_sync_title: "Tovejssynkronisering: importer fra Vivino og send dine Cork Dork-ændringer tilbage",
+    vivino_import_title: "Importer din Vivino-kælder og ønskeliste til Cork Dork (skriver aldrig til Vivino)",
+    vivino_syncing: "Synkroniserer Vivino...",
+    vivino_importing: "Importerer fra Vivino...",
+    vivino_sync: "Vivino-synk",
+    vivino_import: "Vivino-import",
+    scan_list_title: "Scan et vinkort eller en kvittering for bedømmelser og værdi",
+    scan_list: "Scan liste",
+    inventory_title: "Gennemse hele kælderens beholdning",
+    inventory: "Beholdning",
+    add_wine: "Tilføj vin",
+  },
+
+  banner: {
+    copying: "Kopierer \"{name}\" — tryk på tomme pladser eller bulk-/kassezoner for at placere kopier",
+    moving: "Flytter \"{name}\" — tryk på en plads for at placere den",
+    placing: "Placerer \"{name}\" — tryk på en plads i din kælder",
+  },
+
+  stats: {
+    bottles: { one: "flaske", other: "flasker" },
+    capacity: "kapacitet",
+    available: "ledige",
+    value: "værdi",
+    tidy_ups: { one: "oprydning", other: "oprydninger" },
+    tidy_ups_title: "Forslag ud fra, hvor dine flasker allerede står",
+  },
+
+  tabs: {
+    all_sections: "Alle sektioner",
+    unassigned: "Uplacerede ({count})",
+    buy_list: "Købsliste ({count})",
+    manage_racks: "Administrer reoler",
+    settings: "Vivino/AI-indstillinger",
+  },
+
+  removal: {
+    title: "Vivino har fjernet flasker — vælg her, hvilke der skal fjernes",
+    unknown_wine: "Ukendt vin",
+    choose: "vælg {count}",
+    hint: "Kandidaterne er markeret med orange ring nedenfor — klik på den flaske, der faktisk er væk.",
+  },
+
+  removal_confirm: {
+    title: "Fjern denne flaske?",
+    position: "{position} · fjernet på Vivino, arkiveret i historikken her",
+    button: "Fjern denne flaske",
+  },
+
+  position: {
+    cabinet_fallback: "Skab",
+    zone: "zone {zone}",
+    row_slot: "række {row}, plads {slot}",
+  },
+
+  conflict: {
+    title: "Synkroniseringskonflikter — begge sider er ændret; du bestemmer, hvad der er rigtigt",
+    label_fallback: "Vivino-vin {id}",
+    counts: "Vivino: {vivino} · her: {here}",
+    hint: "Dine flasker er markeret med ring nedenfor. Ret dem om nødvendigt (åbn en flaske for at fjerne den, indsæt for at tilføje), og bekræft derefter:",
+    syncing: "Synkroniserer til Vivino...",
+    confirm_button: "Cork Dork har ret — sæt Vivino til {count}",
+    confirm_title: "Synkroniser dette antal til Vivino?",
+    confirm_body: {
+      one: "Vivino sættes til {count} flaske — det antal, Cork Dork har lige nu. Justeringen vises i historikken for din Vivino-kælder og kan fortrydes der.",
+      other: "Vivino sættes til {count} flasker — det antal, Cork Dork har lige nu. Justeringen vises i historikken for din Vivino-kælder og kan fortrydes der.",
+    },
+    confirm_yes: "Ja — opdater Vivino",
+  },
+
+  buy_list: {
+    empty: "Din købsliste er tom",
+    empty_hint: "Brug 🛒 Købsliste i Tilføj vin eller 🛒 Køb i listescanneren",
+    move_to_cellar_title: "Flyt til kælder",
+    cellar_button: "Kælder",
+    remove_title: "Fjern fra købsliste",
+  },
+
+  unassigned_hint: "Disse vine er ikke placeret i nogen reol. Tryk på en vin for at se detaljer, og brug derefter Flyt for at placere den.",
+
+  disposition: {
+    drink: "Drik nu",
+    hold: "Gem",
+    past_peak: "Over toppen",
+  },
+
+  no_matches: "Ingen vine matcher din søgning",
+  empty_title: "Din kælder er tom",
+  empty_hint: "Tryk på \"Tilføj vin\" for at begynde at opbygge din samling",
+
+  vivino_batch: {
+    photos_question: "Nogle vine har allerede et billede. Hvad skal der ske med de billeder?",
+    ai_fallback: "Prøv AI for vine uden et sikkert Vivino-match",
+    keep_photos: "Behold mine billeder",
+    replace_photos: "Erstat med Vivino-billeder",
+  },
+
+  ai_batch: {
+    confirm_title: "Kør AI-massescanning?",
+    confirm_body: {
+      one: "Dette kører en fuld AI-analyse af {count} vin, ét API-kald pr. flaske. Det kan tage et stykke tid og bruge en betydelig del af din AI-kvote.",
+      other: "Dette kører en fuld AI-analyse af alle {count} vine, ét API-kald pr. flaske. Det kan tage et stykke tid og bruge en betydelig del af din AI-kvote.",
+    },
+    run: { one: "Kør på {count} vin", other: "Kør på {count} vine" },
+  },
+
+  depth_panel: {
+    title: "Række {row}, kol. {col}",
+    deep: "{count}/{max} i dybden",
+  },
+
+  zone_panel: {
+    bottles: "{count}/{capacity} flasker",
+    stored: "{count}/{capacity} opbevaret",
+    sort_title: "Omnummerer pladserne efter, hvornår flaskerne blev tilføjet",
+    sorting: "Sorterer…",
+    sort_by_date: "Sorter efter dato",
+    sort_confirm_title: "Omsorter efter tilføjelsesdato?",
+    sort_confirm_body: "Alle flasker i {zone} flyttes til en plads, der svarer til, hvornår de blev tilføjet. En rækkefølge, du selv har lavet, går tabt. Plads 1 er den mest tilgængelige position.",
+    oldest_first: "Ældste først",
+    oldest_first_title: "Plads 1 har den flaske, der har ligget længst i rummet — til et rum, du fylder på række",
+    newest_first: "Nyeste først",
+    newest_first_title: "Plads 1 har den flaske, du tilføjede sidst — til et rum, du stabler, hvor den nyeste ligger øverst",
+    box_header: "Kasse {n} ({size}-pak)",
+    box_size_option: "{size}-pak",
+    add_box: "Tilføj kasse",
+  },
+
+  rack_panel: {
+    bottles: "{count}/{total} flasker",
+    deep: "{count} i dybden",
+  },
+
+  confirm: {
+    delete_zone_slot: "Slet plads {n}?",
+    delete_zone_slot_wine: "Slet plads {n}? \"{name}\" flyttes til Uplacerede.",
+    delete_rack_slot: "Slet denne plads?",
+    delete_rack_slot_wine: "Slet denne plads? \"{name}\" flyttes til Uplacerede.",
+  },
+
+  toast: {
+    zone_full_paste: "\"{name}\" er fuld — kan ikke indsætte her.",
+    zone_full_move: "\"{name}\" er fuld — kan ikke flytte hertil.",
+    resize_zone_failed: "Kunne ikke ændre zonens størrelse",
+    resize_rack_failed: "Kunne ikke ændre reolens størrelse",
+    rack_min_size: "Reolen kan ikke blive mindre",
+    slot_deleted: "Plads slettet",
+    slot_deleted_unassigned: "Plads slettet, vinen er nu uplaceret",
+    delete_slot_failed: "Kunne ikke slette pladsen",
+    wine_reordered: "Vin flyttet i rækkefølgen",
+    reorder_failed: "Kunne ikke ændre rækkefølgen",
+    sorted_newest: "Nyeste flasker først",
+    sorted_oldest: "Ældste flasker først",
+    sort_failed: "Kunne ikke sortere",
+    wine_unassigned: "Denne vin er ikke placeret",
+    located_in: "I {location}",
+    moved_wine: "Flyttede \"{name}\"",
+    wine_moved: "Vin flyttet",
+    wines_swapped: "Vine byttet om",
+    move_failed: "Kunne ikke flytte vinen",
+    move_undo_failed: "Flytningen mislykkedes og kunne ikke fortrydes — tjek begge pladser",
+    tap_to_move: "Tryk på en plads for at flytte \"{name}\"",
+    tap_to_place: "Tryk på en plads for at placere \"{name}\"",
+    copied: "Kopierede \"{name}\" — tryk på tomme pladser eller bulk-/kassezoner for at indsætte",
+    pasted: "Vin indsat! Tryk på flere tomme pladser, eller klik på ✕ for at stoppe.",
+    paste_failed: "Kunne ikke indsætte vinen.",
+    moved_to_cellar: "Flyttede \"{name}\" til kælderen",
+    move_to_cellar_failed: "Kunne ikke flytte til kælderen",
+    removed_from_buy_list: "Fjernet fra købslisten",
+    remove_from_buy_list_failed: "Kunne ikke fjerne fra købslisten",
+    dismiss_failed: "Kunne ikke afvise forslaget",
+    language_failed: "Kunne ikke skifte sprog",
+    currency_failed: "Kunne ikke skifte valuta",
+    ai_fallback_failed: "Kunne ikke ændre indstillingen for AI-reserve",
+
+    errors: { one: "({count} fejl)", other: "({count} fejl)" },
+    ai_batch_running: "Kører fuld AI-analyse af alle vine...",
+    ai_batch_failed_reason: "AI-massescanning mislykkedes: {error}",
+    ai_batch_complete: "AI-massescanning færdig! {updated}/{total} opdateret",
+    ai_batch_failed: "AI-masseanalyse mislykkedes.",
+    vivino_batch_running: "Opdaterer alle vine fra Vivino...",
+    vivino_batch_failed_reason: "Vivino-massescanning mislykkedes: {error}",
+    vivino_batch_complete: "Vivino-massescanning færdig! {updated}/{total} opdateret",
+    photos_updated: { one: "{count} billede opdateret", other: "{count} billeder opdateret" },
+    photos_kept: { one: "{count} beholdt", other: "{count} beholdt" },
+    ai_used: { one: "{count} brugte AI i stedet", other: "{count} brugte AI i stedet" },
+    no_match: { one: "{count} uden noget match", other: "{count} uden noget match" },
+    vivino_batch_failed: "Vivino-masseopdatering mislykkedes.",
+
+    vivino_updated: { one: "Vivino opdateret til {count} flaske.", other: "Vivino opdateret til {count} flasker." },
+    vivino_update_failed: "Kunne ikke opdatere Vivino.",
+    bottle_removed_more: { one: "Flaske fjernet — {count} mere at vælge", other: "Flaske fjernet — {count} mere at vælge" },
+    bottle_removed_all: "Flaske fjernet — alle Vivino-fjernelser er løst",
+    remove_bottle_failed: "Kunne ikke fjerne flasken.",
+
+    vivino_syncing: "Synkroniserer din Vivino-kælder og ønskeliste...",
+    vivino_importing: "Importerer din Vivino-kælder og ønskeliste...",
+    vivino_sync_failed_reason: "Vivino-synkronisering mislykkedes: {error}",
+    vivino_import_failed_reason: "Vivino-import mislykkedes: {error}",
+    vivino_sync_failed: "Vivino-synkronisering mislykkedes.",
+    vivino_import_failed: "Vivino-import mislykkedes.",
+    vivino_sync_complete: { one: "Vivino-synkronisering færdig! {count} flaske importeret", other: "Vivino-synkronisering færdig! {count} flasker importeret" },
+    vivino_import_complete: { one: "Vivino-import færdig! {count} flaske importeret", other: "Vivino-import færdig! {count} flasker importeret" },
+    sync_removed: { one: "· {count} flaske fjernet", other: "· {count} flasker fjernet" },
+    sync_wishlist: { one: "+ {count} til købslisten", other: "+ {count} til købslisten" },
+    sync_pushed: { one: "({count} sendt til Vivino)", other: "({count} sendt til Vivino)" },
+    sync_removal_choices: { one: "— {count} fjernelse kræver dit valg", other: "— {count} fjernelser kræver dit valg" },
+    sync_conflicts: { one: "— {count} konflikt kræver din afgørelse", other: "— {count} konflikter kræver din afgørelse" },
+  },
 };

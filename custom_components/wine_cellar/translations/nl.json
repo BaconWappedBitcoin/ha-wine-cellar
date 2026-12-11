@@ -1,0 +1,189 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Cork Dork",
+        "description": "Stel Cork Dork in. Hiermee wordt een wijninventaris met standaard kastsecties aangemaakt. Je kunt de indeling na de installatie aanpassen.",
+        "data": {}
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Cork Dork is al geconfigureerd."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Cork Dork-opties",
+        "description": "Om je Vivino-kelder te synchroniseren, plak je de URL van je kelderpagina en je Vivino-sessiecookie (zie de documentatie: docs/vivino-import.md). De cookie wordt bij het opslaan gecontroleerd tegen je kelder.",
+        "data": {
+          "default_wine_type": "Standaard wijntype voor nieuwe items",
+          "ai_provider": "AI-provider",
+          "gemini_api_key": "Google Gemini API-sleutel (gebruikt als de provider Google Gemini is)",
+          "gemini_model": "Naam van het Gemini-model",
+          "ai_base_url": "Basis-URL van de AI (gebruikt als de provider OpenAI-compatibel is)",
+          "ai_api_key": "AI API-sleutel (Bearer-token)",
+          "ai_model": "Naam van het AI-model",
+          "vivino_cellar_url": "URL van de Vivino-kelderpagina",
+          "vivino_session_cookie": "Vivino-sessiecookie (uit je ingelogde browser)",
+          "vivino_mode": "Vivino-modus",
+          "vivino_auto_sync": "De Vivino-kelder twee keer per dag automatisch synchroniseren"
+        },
+        "data_description": {
+          "gemini_model": "Formaat: gemini-3.6-flash",
+          "ai_base_url": "Formaat: https://host of https://host/jouw-pad — met of zonder /v1/chat/completions aan het eind, beide werken",
+          "ai_api_key": "Verzonden als de header Authorization: Bearer gevolgd door deze sleutel",
+          "ai_model": "Formaat: de exacte modelnaam die je provider verwacht, bijv. gemini-3.6-flash",
+          "vivino_cellar_url": "Open je kelder in een browser en kopieer het adres uit de adresbalk. Het eindigt op /cellars/ en je keldernummer.",
+          "vivino_mode": "Importeren spiegelt je Vivino-kelder in Cork Dork en schrijft nooit naar je Vivino-account. Synchroniseren stuurt ook flessen die je in Cork Dork toevoegt of opdrinkt terug naar Vivino — in de importmodus beheer je je flessenaantallen in Vivino."
+        }
+      }
+    },
+    "error": {
+      "ai_provider_incomplete": "Basis-URL, API-sleutel en model zijn alle drie verplicht voor een OpenAI-compatibele provider.",
+      "ai_provider_invalid_auth": "De AI API-sleutel is door het endpoint geweigerd.",
+      "ai_provider_cannot_connect": "Kan geen verbinding maken met de basis-URL van de AI. Controleer het adres en probeer het opnieuw.",
+      "vivino_invalid_auth": "Vivino heeft de sessiecookie geweigerd — mogelijk is die verlopen of onjuist. Plak een nieuwe uit je ingelogde browser.",
+      "vivino_cannot_connect": "Kan Vivino niet bereiken — controleer je netwerkverbinding en probeer het opnieuw.",
+      "vivino_incomplete": "Vul zowel de kelder-URL als de sessiecookie in, of laat beide leeg om de verbinding uit te schakelen."
+    }
+  },
+  "selector": {
+    "vivino_mode": {
+      "options": {
+        "import": "Importeren (eenrichting — schrijft nooit naar Vivino)",
+        "sync": "Synchroniseren (tweerichting — stuurt je wijzigingen terug naar Vivino)"
+      }
+    }
+  },
+  "services": {
+    "add_wine": {
+      "name": "Wijn toevoegen",
+      "description": "Een fles wijn aan de kelder toevoegen",
+      "fields": {
+        "name": {
+          "name": "Naam",
+          "description": "Naam van de wijn"
+        },
+        "winery": {
+          "name": "Wijnhuis",
+          "description": "Naam van het wijnhuis"
+        },
+        "type": {
+          "name": "Type",
+          "description": "Wijntype"
+        },
+        "vintage": {
+          "name": "Jaargang",
+          "description": "Oogstjaar"
+        },
+        "cabinet_id": {
+          "name": "Kast",
+          "description": "ID van de kast waarin de wijn wordt geplaatst"
+        },
+        "row": {
+          "name": "Rij",
+          "description": "Rijpositie in de kast (vanaf 0)"
+        },
+        "col": {
+          "name": "Kolom",
+          "description": "Kolompositie in de kast (vanaf 0)"
+        },
+        "barcode": {
+          "name": "Barcode",
+          "description": "Barcode van de wijn"
+        }
+      }
+    },
+    "remove_wine": {
+      "name": "Wijn verwijderen",
+      "description": "Een fles wijn uit de kelder verwijderen. De fles wordt naar de geschiedenis verplaatst en kan daar worden hersteld. Mislukt als er geen wijn met die ID is. Geeft de verwijdering (wine_id, reason, removed_at) terug wanneer aangeroepen met een responsvariabele.",
+      "fields": {
+        "wine_id": {
+          "name": "Wijn-ID",
+          "description": "De unieke ID van de te verwijderen wijn"
+        },
+        "reason": {
+          "name": "Reden",
+          "description": "Waarom de fles de kelder heeft verlaten"
+        },
+        "removed_at": {
+          "name": "Verwijderd op",
+          "description": "Wanneer de fles is verwijderd, als dat niet nu is (bijvoorbeeld een fles die gisteren is gedronken). Een tijd zonder tijdzone wordt opgevat als de lokale tijd van Home Assistant."
+        },
+        "notes": {
+          "name": "Notities",
+          "description": "Vrije notitie die bij het geschiedenisitem wordt bewaard"
+        }
+      }
+    },
+    "move_wine": {
+      "name": "Wijn verplaatsen",
+      "description": "Een fles wijn verplaatsen naar een vak in een rek (cabinet_id + row + col), een bak (cabinet_id + zone), het eerstvolgende vrije vak (next_free) of naar Niet toegewezen (lege cabinet_id). Mislukt als de wijn niet bestaat, het vak niet in het rek ligt of er al een andere fles in ligt. Geeft de verplaatste wijn terug wanneer aangeroepen met een responsvariabele.",
+      "fields": {
+        "wine_id": {
+          "name": "Wijn-ID",
+          "description": "De unieke ID van de te verplaatsen wijn"
+        },
+        "cabinet_id": {
+          "name": "Kast",
+          "description": "ID van de doelkast; laat leeg om de fles niet meer toe te wijzen"
+        },
+        "row": {
+          "name": "Rij",
+          "description": "Doelrijpositie (vanaf 0); voor vakken in een rek"
+        },
+        "col": {
+          "name": "Kolom",
+          "description": "Doelkolompositie (vanaf 0); voor vakken in een rek"
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "Doelbak, als \"storage-\" gevolgd door het nummer van de rij in het rek die de bak vervangt (bijv. \"storage-2\"). Laat leeg voor een vak in een rek."
+        },
+        "depth": {
+          "name": "Diepte",
+          "description": "Positie van voor naar achter binnen een vak (0 = voor), of de positie van de fles in een bak."
+        },
+        "next_free": {
+          "name": "Volgende vrije vak",
+          "description": "Kies het vak automatisch: de eerste vrije plek in de opgegeven bak (zone), of in het rek van de kast vanaf row/col als die zijn opgegeven (anders vanaf vak 1), van voor naar achter en dan door naar het volgende vak. Mislukt als er geen ruimte is. Laat depth weg als je dit gebruikt."
+        }
+      }
+    },
+    "get_wines": {
+      "name": "Wijnen ophalen",
+      "description": "Geeft de flessen in de kelder terug als respons (één record per fles). Aanroepen met een responsvariabele.",
+      "fields": {
+        "cabinet_id": {
+          "name": "Kast",
+          "description": "Alleen flessen in deze kast teruggeven. Een lege waarde geeft de niet-toegewezen flessen terug; laat het veld weg voor alle flessen."
+        }
+      }
+    },
+    "get_cabinets": {
+      "name": "Kasten ophalen",
+      "description": "Geeft elke kast (rek) terug met indeling, capaciteit en huidig aantal flessen, plus het aantal niet-toegewezen flessen. Aanroepen met een responsvariabele."
+    },
+    "scan_barcode": {
+      "name": "Barcode scannen",
+      "description": "Wijninformatie opzoeken aan de hand van een barcode en een event met de resultaten afvuren",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "De barcode om op te zoeken"
+        }
+      }
+    },
+    "sync_vivino": {
+      "name": "Vivino synchroniseren",
+      "description": "Importeer je Vivino-kelder en verlanglijst in Cork Dork. Nieuwe kelderflessen worden toegevoegd als niet-toegewezen wijnen en wijnen van de verlanglijst gaan naar de kooplijst. Vereist Vivino-inloggegevens in de integratie-opties.",
+      "fields": {
+        "target": {
+          "name": "Doel",
+          "description": "Wat er uit je Vivino-account wordt gesynchroniseerd. \"cellar\" is de Vivino Premium Wine Cellar; \"my_wines\" importeert je beoordeelde/gescande wijnen met een flessenaantal groter dan nul (beoordeelde wijnen zonder flessen worden overgeslagen); \"wishlist\" gaat naar de kooplijst. \"all\" synchroniseert alles wat beschikbaar is."
+        }
+      }
+    }
+  }
+}

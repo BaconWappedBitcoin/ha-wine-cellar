@@ -27,15 +27,6 @@ export type Params = Record<string, string | number>;
 
 export const LOCALES: Record<string, Dict> = { en, nl, fr, de, da };
 
-// Shown in the card's language picker, in their own language.
-export const LANGUAGE_NAMES: Record<string, string> = {
-  en: "English",
-  nl: "Nederlands",
-  fr: "Français",
-  de: "Deutsch",
-  da: "Dansk",
-};
-
 let current = "en";
 
 /** The base language code we have a dictionary for ("nl-BE" -> "nl"), else "en". */
