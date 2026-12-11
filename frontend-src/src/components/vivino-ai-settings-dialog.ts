@@ -7,9 +7,9 @@ export class VivinoAiSettingsDialog extends LitElement {
   @property({ type: Boolean }) open = false;
   @property({ type: Boolean }) aiFallbackAlways = false;
   @property({ type: String }) metadataLanguage = "en";
-  @property({ attribute: false }) supportedLanguages: string[] = ["en", "fr", "de"];
+  @property({ attribute: false }) supportedLanguages: string[] = ["en", "fr", "de", "da"];
   @property({ type: String }) metadataCurrency = "USD";
-  @property({ attribute: false }) supportedCurrencies: string[] = ["USD", "EUR", "GBP", "CHF", "AUD"];
+  @property({ attribute: false }) supportedCurrencies: string[] = ["USD", "EUR", "GBP", "CHF", "AUD", "DKK"];
 
   static styles = [
     sharedStyles,

@@ -68,9 +68,9 @@ export class WineCellarCard extends LitElement {
   // verification can take several seconds)
   @state() private _conflictResolving: string | null = null;
   @state() private _metadataLanguage = "en";
-  @state() private _supportedLanguages: string[] = ["en", "fr", "de"];
+  @state() private _supportedLanguages: string[] = ["en", "fr", "de", "da"];
   @state() private _metadataCurrency = "USD";
-  @state() private _supportedCurrencies: string[] = ["USD", "EUR", "GBP", "CHF", "AUD"];
+  @state() private _supportedCurrencies: string[] = ["USD", "EUR", "GBP", "CHF", "AUD", "DKK"];
   @state() private _aiFallbackAlways = false;
   @state() private _showVivinoAiSettings = false;
   @state() private _showWineList = false;
@@ -643,9 +643,9 @@ export class WineCellarCard extends LitElement {
       this._hasVivinoAccount = capResult?.has_vivino_account || false;
       this._vivinoMode = capResult?.vivino_mode || "import";
       this._metadataLanguage = capResult?.metadata_language || "en";
-      this._supportedLanguages = capResult?.supported_languages || ["en", "fr", "de"];
+      this._supportedLanguages = capResult?.supported_languages || ["en", "fr", "de", "da"];
       this._metadataCurrency = capResult?.metadata_currency || "USD";
-      this._supportedCurrencies = capResult?.supported_currencies || ["USD", "EUR", "GBP", "CHF", "AUD"];
+      this._supportedCurrencies = capResult?.supported_currencies || ["USD", "EUR", "GBP", "CHF", "AUD", "DKK"];
       this._aiFallbackAlways = capResult?.ai_fallback_always || false;
       this._dismissedArrangements = capResult?.dismissed_arrangements || [];
       this._buyList = buyListResult?.buy_list || [];
@@ -2787,6 +2787,7 @@ export class WineCellarCard extends LitElement {
           .hass=${this.hass}
           .hasGemini=${this._hasGemini}
           .cellarWines=${this._wines}
+          .metadataCurrency=${this._metadataCurrency}
           @close=${() => (this._showWineList = false)}
           @wine-added=${this._onWineAdded}
           @buy-list-updated=${() => this._loadData()}

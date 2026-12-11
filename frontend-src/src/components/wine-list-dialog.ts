@@ -12,6 +12,9 @@ export class WineListDialog extends LitElement {
   @property({ type: Boolean }) open = false;
   @property({ attribute: false }) hass: any;
   @property({ attribute: false }) cellarWines: Wine[] = [];
+  // Market prices (Vivino and the AI estimate) come back in the configured
+  // metadata currency; list prices are in whatever the menu was printed in.
+  @property({ type: String }) metadataCurrency = "USD";
 
   @state() private _phase: Phase = "capture";
   @state() private _wines: WineListItem[] = [];
@@ -540,7 +543,7 @@ export class WineListDialog extends LitElement {
     if (amount === null || amount === undefined) return "---";
     const symbols: Record<string, string> = {
       USD: "$", EUR: "\u20AC", GBP: "\u00A3", JPY: "\u00A5",
-      CHF: "CHF ", AUD: "A$", CAD: "C$",
+      CHF: "CHF ", AUD: "A$", CAD: "C$", DKK: "kr ",
     };
     const sym = symbols[currency] || `${currency} `;
     return `${sym}${amount.toFixed(0)}`;
@@ -550,6 +553,8 @@ export class WineListDialog extends LitElement {
     listPrice: number | null,
     marketPrice: number | null
   ): { text: string; color: string } | null {
+    // A ratio across two currencies is meaningless without conversion.
+    if (this._currency !== this.metadataCurrency) return null;
     if (!listPrice || !marketPrice || marketPrice <= 0) return null;
     const pct = ((listPrice - marketPrice) / marketPrice) * 100;
     const text = `${pct >= 0 ? "+" : ""}${Math.round(pct)}%`;
@@ -565,6 +570,7 @@ export class WineListDialog extends LitElement {
     const listPrice = wine.list_price;
     const marketPrice = wine.vivino_price || wine.ai_estimated_price;
     if (!listPrice || !marketPrice) return null;
+    if (this._currency !== this.metadataCurrency) return null;
     const ratio = listPrice / marketPrice;
     if (ratio <= 1.5) return { label: "Great Value", color: "#2e7d32" };
     if (ratio <= 2.0) return { label: "Fair Price", color: "#558b2f" };
@@ -658,7 +664,7 @@ export class WineListDialog extends LitElement {
               ? html`<span class="wl-list-price">${this._formatPrice(wine.list_price, this._currency)}</span>`
               : nothing}
             ${marketPrice
-              ? html`<span class="wl-market-price">${this._formatPrice(marketPrice, "USD")}</span>`
+              ? html`<span class="wl-market-price">${this._formatPrice(marketPrice, this.metadataCurrency)}</span>`
               : nothing}
             ${markup
               ? html`<span class="wl-markup-badge" style="background:${markup.color}">${markup.text}</span>`
