@@ -34,6 +34,7 @@ from .const import (
     CONF_VIVINO_SESSION_COOKIE,
     DEFAULT_AI_PROVIDER,
     DEFAULT_GEMINI_MODEL,
+    RETIRED_DEFAULT_GEMINI_MODELS,
     DOMAIN,
     FRONTEND_VERSION,
     VIVINO_AUTO_SYNC_INTERVAL_HOURS,
@@ -67,6 +68,13 @@ def _build_ai_client(hass: HomeAssistant, entry: ConfigEntry) -> Any | None:
     if gemini_api_key:
         from .gemini import GeminiVisionClient
         model = options.get(CONF_GEMINI_MODEL, DEFAULT_GEMINI_MODEL)
+        if model.strip() in RETIRED_DEFAULT_GEMINI_MODELS:
+            _LOGGER.warning(
+                "Gemini model %s has been retired by Google; using %s instead. "
+                "Pick a model in the integration options to silence this",
+                model, DEFAULT_GEMINI_MODEL,
+            )
+            model = DEFAULT_GEMINI_MODEL
         return GeminiVisionClient(hass, gemini_api_key, model)
     return None
 

@@ -66,6 +66,11 @@ CONF_SETTINGS = "settings"
 CONF_GEMINI_API_KEY = "gemini_api_key"
 CONF_GEMINI_MODEL = "gemini_model"
 DEFAULT_GEMINI_MODEL = "gemini-3.6-flash"
+# Models this integration once shipped as its default and Google has since
+# retired (they now answer 404). Anyone who saved the options form while one
+# was the default has it stored explicitly, so changing the default alone does
+# not reach them; these are swapped for the current default at setup.
+RETIRED_DEFAULT_GEMINI_MODELS = frozenset({"gemini-2.5-flash"})
 
 # AI provider: "gemini" (Google direct) or "openai_compatible" (any relay /
 # aggregator / self-hosted server exposing the standard chat completions API).
