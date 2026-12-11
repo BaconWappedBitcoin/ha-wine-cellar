@@ -207,8 +207,19 @@ class WineCellarStorage:
         self._data[CONF_WINES].append(wine)
         return wine
 
-    def remove_wine(self, wine_id: str, reason: str = "other") -> bool:
-        """Remove a wine bottle by ID and archive it to history."""
+    def remove_wine(
+        self,
+        wine_id: str,
+        reason: str = "other",
+        removed_at: str | None = None,
+        notes: str = "",
+    ) -> bool:
+        """Remove a wine bottle by ID and archive it to history.
+
+        `removed_at` (ISO 8601) backdates the removal, e.g. a bottle drunk
+        yesterday and logged today; it defaults to now. `notes` is kept on
+        the history entry.
+        """
         wines = self._data[CONF_WINES]
         for i, wine in enumerate(wines):
             if wine["id"] == wine_id:
@@ -227,8 +238,9 @@ class WineCellarStorage:
                     "price": wine.get("price"),
                     "image_url": wine.get("image_url", ""),
                     "added_at": wine.get("added_at", ""),
-                    "removed_at": datetime.now(timezone.utc).isoformat(),
+                    "removed_at": removed_at or datetime.now(timezone.utc).isoformat(),
                     "reason": reason,
+                    "notes": notes,
                     "full_wine": dict(wine),
                 }
                 self._data[CONF_WINE_HISTORY].append(history_entry)
@@ -746,6 +758,43 @@ class WineCellarStorage:
             ):
                 return False
         return True
+
+    def placement_problem(
+        self,
+        wine_id: str,
+        cabinet_id: str,
+        row: int | None,
+        col: int | None,
+        zone: str,
+        depth: int,
+    ) -> str | None:
+        """Why a bottle cannot be put at this location, or None if it can.
+
+        An empty `cabinet_id` means unassigned, which is always allowed. A
+        grid slot needs both row and col; a bin (`zone` "storage-<row>")
+        takes neither. The slot must exist on the rack and must not already
+        hold another bottle.
+        """
+        if not cabinet_id:
+            return None
+        if zone:
+            if row is not None or col is not None:
+                return "a bin location takes a zone, not a row and column"
+        elif row is None or col is None:
+            return "a rack slot needs both row and col (or a zone for a bin)"
+        cabinet = next((c for c in self.cabinets if c["id"] == cabinet_id), None)
+        if cabinet is None:
+            return f"there is no rack with id '{cabinet_id}'"
+        candidate = {
+            "cabinet_id": cabinet_id, "row": row, "col": col, "zone": zone, "depth": depth,
+        }
+        # The same test that finds bottles stranded by a rack resize, applied
+        # to the target: any reason at all means the slot is not on the rack.
+        if self._placement_is_lost(candidate):
+            return f"that slot does not exist on {cabinet.get('name') or cabinet_id}"
+        if not self._slot_is_free(cabinet_id, row, col, zone, depth, wine_id):
+            return "another bottle is already in that slot"
+        return None
 
     def resolve_import_location(
         self, row_data: dict[str, Any], ignore_wine_id: str = ""
