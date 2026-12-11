@@ -22,3 +22,7 @@ graphify-out/
 .claude/settings.json
 .claude/settings.local.json
 .claude/settings.json.graphify-bak
+
+# Python test environment
+.venv/
+.pytest_cache/
