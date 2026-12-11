@@ -9,7 +9,9 @@ dependencies = []
 [dependency-groups]
 # A real (test) Home Assistant core, run in-process by pytest. Home Assistant
 # does not install on Windows; run the tests on Linux, macOS, WSL or Docker.
-test = ["pytest-homeassistant-custom-component"]
+# Pinned to the version CI last passed with (Home Assistant 2026.10.4);
+# raise it deliberately to test against a newer Home Assistant.
+test = ["pytest-homeassistant-custom-component==0.13.375"]
 
 [tool.uv]
 package = false
