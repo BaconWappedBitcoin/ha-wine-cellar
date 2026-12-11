@@ -8115,6 +8115,9 @@ let WineListDialog = class WineListDialog extends i {
         super(...arguments);
         this.open = false;
         this.cellarWines = [];
+        // Market prices (Vivino and the AI estimate) come back in the configured
+        // metadata currency; list prices are in whatever the menu was printed in.
+        this.metadataCurrency = "USD";
         this._phase = "capture";
         this._wines = [];
         this._restaurantName = null;
@@ -8304,12 +8307,15 @@ let WineListDialog = class WineListDialog extends i {
             return "---";
         const symbols = {
             USD: "$", EUR: "\u20AC", GBP: "\u00A3", JPY: "\u00A5",
-            CHF: "CHF ", AUD: "A$", CAD: "C$",
+            CHF: "CHF ", AUD: "A$", CAD: "C$", DKK: "kr ",
         };
         const sym = symbols[currency] || `${currency} `;
         return `${sym}${amount.toFixed(0)}`;
     }
     _calcMarkup(listPrice, marketPrice) {
+        // A ratio across two currencies is meaningless without conversion.
+        if (this._currency !== this.metadataCurrency)
+            return null;
         if (!listPrice || !marketPrice || marketPrice <= 0)
             return null;
         const pct = ((listPrice - marketPrice) / marketPrice) * 100;
@@ -8322,6 +8328,8 @@ let WineListDialog = class WineListDialog extends i {
         const listPrice = wine.list_price;
         const marketPrice = wine.vivino_price || wine.ai_estimated_price;
         if (!listPrice || !marketPrice)
+            return null;
+        if (this._currency !== this.metadataCurrency)
             return null;
         const ratio = listPrice / marketPrice;
         if (ratio <= 1.5)
@@ -8416,7 +8424,7 @@ let WineListDialog = class WineListDialog extends i {
             ? b `<span class="wl-list-price">${this._formatPrice(wine.list_price, this._currency)}</span>`
             : A}
             ${marketPrice
-            ? b `<span class="wl-market-price">${this._formatPrice(marketPrice, "USD")}</span>`
+            ? b `<span class="wl-market-price">${this._formatPrice(marketPrice, this.metadataCurrency)}</span>`
             : A}
             ${markup
             ? b `<span class="wl-markup-badge" style="background:${markup.color}">${markup.text}</span>`
@@ -8931,6 +8939,9 @@ __decorate([
 __decorate([
     n({ attribute: false })
 ], WineListDialog.prototype, "cellarWines", void 0);
+__decorate([
+    n({ type: String })
+], WineListDialog.prototype, "metadataCurrency", void 0);
 __decorate([
     r()
 ], WineListDialog.prototype, "_phase", void 0);
@@ -11530,9 +11541,9 @@ let VivinoAiSettingsDialog = class VivinoAiSettingsDialog extends i {
         this.open = false;
         this.aiFallbackAlways = false;
         this.metadataLanguage = "en";
-        this.supportedLanguages = ["en", "fr", "de"];
+        this.supportedLanguages = ["en", "fr", "de", "da"];
         this.metadataCurrency = "USD";
-        this.supportedCurrencies = ["USD", "EUR", "GBP", "CHF"];
+        this.supportedCurrencies = ["USD", "EUR", "GBP", "CHF", "AUD", "DKK"];
     }
     _close() {
         this.dispatchEvent(new CustomEvent("close"));
@@ -11783,9 +11794,9 @@ let WineCellarCard = class WineCellarCard extends i {
         // verification can take several seconds)
         this._conflictResolving = null;
         this._metadataLanguage = "en";
-        this._supportedLanguages = ["en", "fr", "de"];
+        this._supportedLanguages = ["en", "fr", "de", "da"];
         this._metadataCurrency = "USD";
-        this._supportedCurrencies = ["USD", "EUR", "GBP", "CHF"];
+        this._supportedCurrencies = ["USD", "EUR", "GBP", "CHF", "AUD", "DKK"];
         this._aiFallbackAlways = false;
         this._showVivinoAiSettings = false;
         this._showWineList = false;
@@ -11945,9 +11956,9 @@ let WineCellarCard = class WineCellarCard extends i {
             this._hasVivinoAccount = capResult?.has_vivino_account || false;
             this._vivinoMode = capResult?.vivino_mode || "import";
             this._metadataLanguage = capResult?.metadata_language || "en";
-            this._supportedLanguages = capResult?.supported_languages || ["en", "fr", "de"];
+            this._supportedLanguages = capResult?.supported_languages || ["en", "fr", "de", "da"];
             this._metadataCurrency = capResult?.metadata_currency || "USD";
-            this._supportedCurrencies = capResult?.supported_currencies || ["USD", "EUR", "GBP", "CHF"];
+            this._supportedCurrencies = capResult?.supported_currencies || ["USD", "EUR", "GBP", "CHF", "AUD", "DKK"];
             this._aiFallbackAlways = capResult?.ai_fallback_always || false;
             this._dismissedArrangements = capResult?.dismissed_arrangements || [];
             this._buyList = buyListResult?.buy_list || [];
@@ -14005,6 +14016,7 @@ let WineCellarCard = class WineCellarCard extends i {
           .hass=${this.hass}
           .hasGemini=${this._hasGemini}
           .cellarWines=${this._wines}
+          .metadataCurrency=${this._metadataCurrency}
           @close=${() => (this._showWineList = false)}
           @wine-added=${this._onWineAdded}
           @buy-list-updated=${() => this._loadData()}
