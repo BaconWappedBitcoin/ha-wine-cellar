@@ -54,6 +54,7 @@ A custom Home Assistant integration for managing your wine collection. Track bot
 - **Server Restore** — Browse and restore from any previous server backup with a date/size picker
 - **Download/Upload** — Download the full cellar as JSON or upload a JSON backup to restore
 - **CSV Import** — Import wines from a CSV file, either adding every row as a new bottle or updating existing wines matched by id
+- **CellarTracker Import** — Import a CellarTracker export (Inventory, Bottles or Available; CSV or tab-delimited) straight through **Import CSV**: producer, appellation, varietal, drinking window, purchase details and your own score come across, bottles already drunk are skipped, and each bottle on hand becomes its own record. Export from CellarTracker via *Lists → Export* (or the inventory's download link), then use **📦 Inventory → Import CSV**
 - **Click to Detail** — Tap any wine in the inventory to open the full detail dialog with edit, move, and action capabilities
 
 ### Unassigned Wines
