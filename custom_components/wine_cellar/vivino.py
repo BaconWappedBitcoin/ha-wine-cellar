@@ -200,6 +200,26 @@ class VivinoClient:
 
     # ── Vivino Mobile API (by-id lookup) ──────────────────────────────
 
+    async def _mobile_get(self, path: str) -> tuple[int | None, Any]:
+        """GET an api.vivino.com path: (HTTP status, parsed JSON or None).
+
+        (None, None) when the request itself failed -- logged at debug, as
+        every caller treats it like "Vivino has nothing" and moves on.
+        """
+        session = async_get_clientsession(self._hass)
+        try:
+            async with session.get(
+                f"{VIVINO_MOBILE_API_URL}{path}",
+                headers={"Accept": "application/json"},
+                timeout=aiohttp.ClientTimeout(total=15),
+            ) as resp:
+                if resp.status != 200:
+                    return resp.status, None
+                return resp.status, await resp.json()
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            _LOGGER.debug("Vivino mobile API %s failed: %s", path, err)
+            return None, None
+
     async def get_wine_by_id(
         self,
         vivino_id: int,
@@ -224,22 +244,24 @@ class VivinoClient:
         Batch refresh passes `fetch_extras=False`, as it does for
         `search_wine`, so it does not add a page per wine across the cellar.
         """
-        session = async_get_clientsession(self._hass)
-        try:
-            timeout = aiohttp.ClientTimeout(total=15)
-            async with session.get(
-                f"{VIVINO_MOBILE_API_URL}/wines/{vivino_id}",
-                headers={"Accept": "application/json"},
-                timeout=timeout,
-            ) as resp:
-                if resp.status != 200:
-                    _LOGGER.debug(
-                        "Vivino mobile API status %s for wine id %s", resp.status, vivino_id
-                    )
-                    return None
-                wine_data = await resp.json()
-        except Exception as err:
-            _LOGGER.debug("Vivino mobile API wine lookup failed for id %s: %s", vivino_id, err)
+        status, wine_data = await self._mobile_get(f"/wines/{vivino_id}")
+        known_vintage_id = None
+        if status == 404:
+            # Bottles imported from a Vivino *cellar* store the vintage id,
+            # which /wines/ does not know (#54). Resolve it to its wine and
+            # retry once; the vintage itself is then known exactly.
+            v_status, v_data = await self._mobile_get(f"/vintages/{vivino_id}")
+            v_wine = v_data.get("wine") if v_status == 200 and isinstance(v_data, dict) else None
+            wine_id = v_wine.get("id") if isinstance(v_wine, dict) else None
+            if wine_id:
+                _LOGGER.debug("Vivino id %s is a vintage of wine %s", vivino_id, wine_id)
+                known_vintage_id = vivino_id
+                if vintage is None and isinstance(v_data.get("year"), int) and v_data["year"] > 1800:
+                    vintage = v_data["year"]
+                vivino_id = wine_id
+                status, wine_data = await self._mobile_get(f"/wines/{wine_id}")
+        if status != 200 or not isinstance(wine_data, dict):
+            _LOGGER.debug("Vivino mobile API status %s for wine id %s", status, vivino_id)
             return None
 
         winery = (wine_data.get("winery") or {}).get("name", "")
@@ -257,8 +279,8 @@ class VivinoClient:
         # Find the entry for the wine's actual vintage year, if given —
         # the wine-level id/statistics above are aggregated across every
         # vintage, but image/description/alcohol/grapes are per-vintage.
-        vintage_id = None
-        if vintage:
+        vintage_id = known_vintage_id
+        if vintage and vintage_id is None:
             for v in wine_data.get("vintages") or []:
                 if str(v.get("year")) == str(vintage):
                     vintage_id = v.get("id")

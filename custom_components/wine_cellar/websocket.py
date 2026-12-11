@@ -194,6 +194,24 @@ def _cabinet_shape_error(fields: dict[str, Any]) -> str | None:
     return None
 
 
+def _vivino_id_update(wine: dict[str, Any], lookup: dict[str, Any]) -> dict[str, Any]:
+    """The vivino_id change a Vivino lookup should make: {} or {"vivino_id": id}.
+
+    Bottles whose source starts with "vivino" are the ones the account sync
+    reconciles, keyed by the id they were imported with -- a *vintage* id.
+    A refresh answers with the *wine* id, and writing that over the stored
+    one made the next sync miss the bottle, add it again and drop the
+    original from its slot (#54). Those bottles keep an id they already
+    have; everything else takes the lookup's id.
+    """
+    new_id = lookup.get("vivino_id")
+    if not new_id:
+        return {}
+    if wine.get("vivino_id") and str(wine.get("source", "")).startswith("vivino"):
+        return {}
+    return {"vivino_id": new_id}
+
+
 def _is_spirit(wine: dict[str, Any]) -> bool:
     """True for a whisky, rum, gin... (type "spirit").
 
@@ -265,8 +283,7 @@ async def _auto_enrich_wine(hass: HomeAssistant, wine: dict[str, Any]) -> None:
 
         if updates:
             updates["vivino_updated_at"] = datetime.now(timezone.utc).isoformat()
-            if lookup.get("vivino_id"):
-                updates["vivino_id"] = lookup["vivino_id"]
+            updates.update(_vivino_id_update(wine, lookup))
             _LOGGER.debug("Auto-enrich wine %s: %s", wine.get("id"), list(updates.keys()))
             storage.update_wine(wine["id"], updates)
             await storage.async_save()
@@ -329,8 +346,7 @@ async def _auto_enrich_buy_list_item(hass: HomeAssistant, item: dict[str, Any]) 
 
         if updates:
             updates["vivino_updated_at"] = datetime.now(timezone.utc).isoformat()
-            if lookup.get("vivino_id"):
-                updates["vivino_id"] = lookup["vivino_id"]
+            updates.update(_vivino_id_update(item, lookup))
             storage.update_buy_list_item(item["id"], updates)
             await storage.async_save()
             hass.bus.async_fire(f"{DOMAIN}_updated")
@@ -1184,8 +1200,7 @@ async def ws_refresh_wine(
     updates["vivino_checked_at"] = now
     if changed_fields:
         updates["vivino_updated_at"] = now
-    if lookup.get("vivino_id"):
-        updates["vivino_id"] = lookup["vivino_id"]
+    updates.update(_vivino_id_update(wine, lookup))
     if ai_price_used:
         updates["ai_updated_at"] = now
         updates["ai_checked_at"] = now
@@ -1517,8 +1532,7 @@ async def ws_batch_refresh_vivino(
             updates["vivino_checked_at"] = now
             if had_changes:
                 updates["vivino_updated_at"] = now
-            if lookup.get("vivino_id"):
-                updates["vivino_id"] = lookup["vivino_id"]
+            updates.update(_vivino_id_update(wine, lookup))
             if ai_price_used:
                 updates["ai_updated_at"] = now
                 updates["ai_checked_at"] = now
