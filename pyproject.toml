@@ -1,0 +1,23 @@
+# Test tooling only: the integration itself is installed by copying
+# custom_components/wine_cellar into Home Assistant, not as a package.
+[project]
+name = "ha-wine-cellar-tests"
+version = "0"
+requires-python = ">=3.14.2"  # Home Assistant 2026.10 needs 3.14.2+
+dependencies = []
+
+[dependency-groups]
+# A real (test) Home Assistant core, run in-process by pytest. Home Assistant
+# does not install on Windows; run the tests on Linux, macOS, WSL or Docker.
+# Pinned to the version CI last passed with (Home Assistant 2026.10.4);
+# raise it deliberately to test against a newer Home Assistant.
+test = ["pytest-homeassistant-custom-component==0.13.375"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# custom_components/ is imported from the repository root.
+pythonpath = ["."]
+asyncio_mode = "auto"

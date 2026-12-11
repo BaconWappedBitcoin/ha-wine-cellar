@@ -1,0 +1,41 @@
+name: Tests
+
+# Same triggers as Validate: pushes to main, and every pull request.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    name: Backend (pytest against a test Home Assistant)
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: Show the Home Assistant version under test
+        run: uv run --python 3.14 --group test python -c "import importlib.metadata as m; print('homeassistant', m.version('homeassistant'), '| harness', m.version('pytest-homeassistant-custom-component'))"
+      - name: pytest
+        run: uv run --python 3.14 --group test pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    name: Frontend (parser tests, translations, types)
+    defaults:
+      run:
+        working-directory: frontend-src
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend-src/package-lock.json
+      - run: npm ci
+      - name: CSV import tests
+        run: npm test
+      - name: Translation keys and placeholders
+        run: npm run check:i18n
+      - name: Type check
+        run: npx tsc --noEmit -p .
