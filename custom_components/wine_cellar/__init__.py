@@ -430,15 +430,33 @@ async def _async_register_services(
         """Move a bottle to a rack slot, a bin, or unassigned.
 
         Refuses (rather than silently stacking two bottles in one slot) when
-        the wine is unknown, the slot does not exist, or it is taken.
+        the wine is unknown, the slot does not exist, or it is taken. With
+        `next_free`, the slot is chosen here instead: the first free place in
+        the named bin, or in the rack starting from the given slot (or slot
+        1). Choosing and moving happen in one step on the event loop, so two
+        calls can never pick the same slot.
         """
         wine_id = call.data["wine_id"]
         if storage.get_wine(wine_id) is None:
             raise HomeAssistantError(f"No wine with id '{wine_id}' in the cellar")
         cabinet_id = call.data["cabinet_id"]
         row, col = call.data.get("row"), call.data.get("col")
-        zone, depth = call.data["zone"], call.data["depth"]
-        if not cabinet_id:
+        zone = call.data["zone"]
+        # Optional field; 0 (the front) when not given.
+        depth = call.data.get("depth", 0)
+        if call.data["next_free"]:
+            if not cabinet_id:
+                raise HomeAssistantError("next_free needs a cabinet_id to look in")
+            if "depth" in call.data:
+                raise HomeAssistantError(
+                    "next_free picks the depth itself; leave depth out"
+                )
+            try:
+                spot = storage.next_free_location(wine_id, cabinet_id, zone, row, col)
+            except ValueError as err:
+                raise HomeAssistantError(f"Cannot move wine '{wine_id}': {err}") from err
+            row, col, zone, depth = spot["row"], spot["col"], spot["zone"], spot["depth"]
+        elif not cabinet_id:
             # Unassigned: no position at all.
             row = col = None
             zone, depth = "", 0
@@ -544,7 +562,8 @@ async def _async_register_services(
             vol.Optional("row"): vol.All(vol.Coerce(int), vol.Range(min=0)),
             vol.Optional("col"): vol.All(vol.Coerce(int), vol.Range(min=0)),
             vol.Optional("zone", default=""): cv.string,
-            vol.Optional("depth", default=0): vol.All(vol.Coerce(int), vol.Range(min=0)),
+            vol.Optional("depth"): vol.All(vol.Coerce(int), vol.Range(min=0)),
+            vol.Optional("next_free", default=False): cv.boolean,
         }),
         supports_response=SupportsResponse.OPTIONAL,
     )

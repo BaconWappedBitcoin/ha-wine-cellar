@@ -103,7 +103,8 @@ move_wine:
   name: Move Wine
   description: >-
     Move a wine bottle to a rack slot (cabinet_id + row + col), a bin
-    (cabinet_id + zone), or to Unassigned (empty cabinet_id). Fails if the
+    (cabinet_id + zone), the next free slot (next_free), or to Unassigned
+    (empty cabinet_id). Fails if the
     wine does not exist, the slot is not on the rack, or another bottle is
     already in it. Returns the moved wine when called with a response
     variable.
@@ -151,6 +152,16 @@ move_wine:
         number:
           min: 0
           max: 100
+    next_free:
+      name: Next free slot
+      description: >-
+        Pick the slot automatically: the first free place in the given bin
+        (zone), or in the cabinet's rack starting from row/col when given
+        (otherwise from slot 1), front to back and then on to the next slot.
+        Fails if there is no room. Leave depth out when using this.
+      default: false
+      selector:
+        boolean:
 
 get_wines:
   name: Get Wines
