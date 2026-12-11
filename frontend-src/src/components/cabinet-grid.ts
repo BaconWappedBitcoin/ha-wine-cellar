@@ -2,6 +2,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { Cabinet, Wine, StorageRow, WINE_TYPE_COLORS, WineType, rowWidth } from "../models";
 import { sharedStyles } from "../styles";
+import { t } from "../i18n/index";
 
 @customElement("cabinet-grid")
 export class CabinetGrid extends LitElement {
@@ -592,7 +593,7 @@ export class CabinetGrid extends LitElement {
   }
 
   private _getStorageRowName(row: number): string {
-    return this._getStorageRowConfig(row)?.name || "Storage";
+    return this._getStorageRowConfig(row)?.name || t("location.storage");
   }
 
   private _getBottomZoneWines(): Wine[] {
@@ -790,7 +791,7 @@ export class CabinetGrid extends LitElement {
 
   private _renderStorageZone(row: number) {
     const sr = this._getStorageRowConfig(row);
-    const zoneName = sr?.name || "Storage";
+    const zoneName = sr?.name || t("location.storage");
     const zoneType = sr?.type || "bulk";
     const capacity = sr?.capacity || 20;
     const zoneId = `storage-${row}`;
@@ -835,9 +836,9 @@ export class CabinetGrid extends LitElement {
               @touchstart=${(e: TouchEvent) => { e.stopPropagation(); this._onTouchStart(wine); }}
               @touchend=${() => this._onTouchEnd()}
               @touchmove=${() => this._onTouchMove()}
-              title="${wine.name} (${wine.vintage || "NV"})"
+              title="${wine.name} (${wine.vintage || t("grid.nv")})"
             >
-              ${(wine.vintage || "NV").toString().slice(-2)}
+              ${wine.vintage ? wine.vintage.toString().slice(-2) : t("grid.nv")}
               ${dispClass ? html`<span class="disposition ${dispClass}">${disp}</span>` : nothing}
             </div>
           `;
@@ -882,7 +883,7 @@ export class CabinetGrid extends LitElement {
                 <div class="box-lid"></div>
                 <div class="box-body"><span class="box-count">${seg.wineCount}/${seg.size}</span></div>
               </div>
-              <div class="zone-box-size">${seg.size}-pk</div>
+              <div class="zone-box-size">${t("grid.box_size", { n: seg.size })}</div>
             </div>
           `)}
         </div>
@@ -931,13 +932,13 @@ export class CabinetGrid extends LitElement {
               @dragleave=${(e: DragEvent) => this._onDragLeave(e)}
               @drop=${(e: DragEvent) => this._onDrop(e, row, col)}
               title=${frontWine
-                ? `${frontWine.name} (${frontWine.vintage || "NV"})${frontWine.rating ? ` ★${frontWine.rating}` : ""}${wineCount > 1 ? ` [${wineCount}/${cabinetDepth} deep]` : ""}`
-                : `Empty - Row ${row + 1}, Col ${col + 1}`}
+                ? `${frontWine.name} (${frontWine.vintage || t("grid.nv")})${frontWine.rating ? ` ★${frontWine.rating}` : ""}${wineCount > 1 ? ` ${t("grid.depth_tooltip", { count: wineCount, depth: cabinetDepth })}` : ""}`
+                : t("grid.empty_cell_title", { row: row + 1, col: col + 1 })}
             >
               ${frontWine
                 ? html`
                     ${frontWine.image_url ? html`<img class="wine-thumb" src="${frontWine.image_url}" alt="" />` : nothing}
-                    <span class="bottle-label">${frontWine.vintage || "NV"}</span>
+                    <span class="bottle-label">${frontWine.vintage || t("grid.nv")}</span>
                     ${dispClass ? html`<span class="disposition ${dispClass}">${disp}</span>` : nothing}
                     ${ratingDisplay ? html`<span class="rating-badge">★${ratingDisplay}</span>` : nothing}
                     ${wineCount > 1 ? html`<span class="depth-badge">${wineCount}</span>` : nothing}
@@ -1005,13 +1006,13 @@ export class CabinetGrid extends LitElement {
         @dragleave=${(e: DragEvent) => this._onDragLeave(e)}
         @drop=${(e: DragEvent) => this._onDrop(e, row, col)}
         title=${frontWine
-          ? `${frontWine.name} (${frontWine.vintage || "NV"})${frontWine.rating ? ` ★${frontWine.rating}` : ""}${wineCount > 1 ? ` [${wineCount}/${cabinetDepth} deep]` : ""}`
-          : `Empty - Row ${row + 1}, Col ${col + 1}`}
+          ? `${frontWine.name} (${frontWine.vintage || t("grid.nv")})${frontWine.rating ? ` ★${frontWine.rating}` : ""}${wineCount > 1 ? ` ${t("grid.depth_tooltip", { count: wineCount, depth: cabinetDepth })}` : ""}`
+          : t("grid.empty_cell_title", { row: row + 1, col: col + 1 })}
       >
         ${frontWine
           ? html`
               ${frontWine.image_url ? html`<img class="wine-thumb" src="${frontWine.image_url}" alt="" />` : nothing}
-              <span class="bottle-label">${frontWine.vintage || "NV"}</span>
+              <span class="bottle-label">${frontWine.vintage || t("grid.nv")}</span>
               ${dispClass ? html`<span class="disposition ${dispClass}">${disp}</span>` : nothing}
               ${ratingDisplay ? html`<span class="rating-badge">★${ratingDisplay}</span>` : nothing}
               ${wineCount > 1 ? html`<span class="depth-badge">${wineCount}</span>` : nothing}
@@ -1065,7 +1066,7 @@ export class CabinetGrid extends LitElement {
         <div
           class="cabinet-name ${hasGridRows ? "clickable" : ""}"
           @click=${hasGridRows ? () => this._onRackClick() : nothing}
-          title=${hasGridRows ? "Tap to view and reorder this rack" : ""}
+          title=${hasGridRows ? t("grid.rack_title") : ""}
         >${this.cabinet.name}</div>
         <div class="grid-inner" style="--wc-cols: ${cols}">
           ${Array.from({ length: rows }, (_, row) =>
@@ -1099,7 +1100,7 @@ export class CabinetGrid extends LitElement {
                       @dragend=${(e: DragEvent) => this._onDragEnd(e)}
                       title="${wine.name}"
                     >
-                      ${(wine.vintage || "NV").toString().slice(-2)}
+                      ${wine.vintage ? wine.vintage.toString().slice(-2) : t("grid.nv")}
                     </div>
                   `
                 )}

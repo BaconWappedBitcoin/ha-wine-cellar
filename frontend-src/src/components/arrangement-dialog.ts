@@ -4,24 +4,28 @@ import { Cabinet, Wine } from "../models";
 import { sharedStyles } from "../styles";
 import { Finding, FindingKind, Move, analyzeArrangement } from "../utils/arrange";
 import { placementIn } from "../utils/location";
+import { t, tn } from "../i18n/index";
 
-const SECTIONS: { kind: FindingKind; title: string; blurb: string }[] = [
-  {
-    kind: "consolidate",
-    title: "Scattered",
-    blurb: "Bottles of one wine sitting in several places.",
-  },
-  {
-    kind: "outlier",
-    title: "Odd ones out",
-    blurb: "Bins that are almost entirely one kind of wine, with a stray or two.",
-  },
-  {
-    kind: "buried",
-    title: "Hard to reach",
-    blurb: "Bottles due soon, stuck behind ones you meant to keep.",
-  },
-];
+// A function rather than a constant: the language can change after load.
+function sections(): { kind: FindingKind; title: string; blurb: string }[] {
+  return [
+    {
+      kind: "consolidate",
+      title: t("arrange.section_consolidate"),
+      blurb: t("arrange.section_consolidate_blurb"),
+    },
+    {
+      kind: "outlier",
+      title: t("arrange.section_outlier"),
+      blurb: t("arrange.section_outlier_blurb"),
+    },
+    {
+      kind: "buried",
+      title: t("arrange.section_buried"),
+      blurb: t("arrange.section_buried_blurb"),
+    },
+  ];
+}
 
 // The arrangement report. Deliberately a place you visit rarely — after
 // scanning a cellar in, mostly — and leave empty once the moves are done.
@@ -152,7 +156,7 @@ export class ArrangementDialog extends LitElement {
           known.filter((w) => w.id !== move.wine.id)
         );
         if (!patch) {
-          this._error = `${move.toLabel} filled up before the move could be recorded.`;
+          this._error = t("arrange.error_filled_up", { label: move.toLabel });
           break;
         }
         await this.hass.callWS({
@@ -168,7 +172,7 @@ export class ArrangementDialog extends LitElement {
       }
       this.dispatchEvent(new CustomEvent("moves-applied", { bubbles: true, composed: true }));
     } catch (err: any) {
-      this._error = `Could not record the move: ${err?.message || err}`;
+      this._error = t("arrange.error_record", { error: err?.message || err });
     } finally {
       this._busy = "";
     }
@@ -187,7 +191,7 @@ export class ArrangementDialog extends LitElement {
   private _renderMove(move: Move) {
     return html`
       <div class="arr-move">
-        <span>${move.wine.name || "Bottle"}${move.wine.vintage ? ` ${move.wine.vintage}` : ""}</span>
+        <span>${move.wine.name || t("arrange.bottle")}${move.wine.vintage ? ` ${move.wine.vintage}` : ""}</span>
         <span class="arr-move-where">${move.fromLabel}</span>
         <span class="arr-move-arrow">→</span>
         <span class="arr-move-where">${move.toLabel}</span>
@@ -208,16 +212,12 @@ export class ArrangementDialog extends LitElement {
           ${finding.moves.length
             ? html`
                 <button class="btn btn-primary" ?disabled=${busy} @click=${() => this._applyMoves(finding)}>
-                  ${busy
-                    ? "Recording..."
-                    : finding.moves.length === 1
-                      ? "I moved it"
-                      : `I moved all ${finding.moves.length}`}
+                  ${busy ? t("arrange.recording") : tn("arrange.moved", finding.moves.length)}
                 </button>
               `
             : nothing}
           <button class="btn btn-outline" ?disabled=${busy} @click=${() => this._dismiss(finding)}>
-            ${finding.moves.length ? "Leave it as it is" : "Noted"}
+            ${finding.moves.length ? t("arrange.leave_it") : t("arrange.noted")}
           </button>
         </div>
       </div>
@@ -231,22 +231,16 @@ export class ArrangementDialog extends LitElement {
     return html`
       <div class="dialog-overlay" @click=${() => this.dispatchEvent(new CustomEvent("close"))}>
         <div class="dialog" style="max-width:620px" @click=${(e: Event) => e.stopPropagation()}>
-          <div class="dialog-header">🧹 Arrangement</div>
+          <div class="dialog-header">${t("arrange.title")}</div>
 
           <div class="dialog-body">
             ${findings.length === 0
               ? html`
-                  <div class="arr-empty">
-                    Nothing worth moving. Your cellar agrees with itself.
-                  </div>
+                  <div class="arr-empty">${t("arrange.empty")}</div>
                 `
               : html`
-                  <div class="arr-intro">
-                    Read from where your bottles already are — there are no rules to
-                    configure. Tick a move once you have actually made it; nothing is
-                    recorded before that.
-                  </div>
-                  ${SECTIONS.map((section) => {
+                  <div class="arr-intro">${t("arrange.intro")}</div>
+                  ${sections().map((section) => {
                     const inSection = findings.filter((f) => f.kind === section.kind);
                     if (!inSection.length) return nothing;
                     return html`
@@ -263,7 +257,7 @@ export class ArrangementDialog extends LitElement {
 
           <div class="dialog-footer">
             <button class="btn btn-outline" @click=${() => this.dispatchEvent(new CustomEvent("close"))}>
-              Close
+              ${t("common.close")}
             </button>
           </div>
         </div>

@@ -2,6 +2,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { sharedStyles } from "../styles";
 import { cameraBlockedReason, describeCameraError } from "../utils/camera";
+import { t } from "../i18n/index";
 
 declare global {
   interface Window {
@@ -124,7 +125,7 @@ export class BarcodeScanner extends LitElement {
 
     // Check for BarcodeDetector support
     if (!("BarcodeDetector" in window)) {
-      this._error = "Barcode scanning is not supported on this browser. Please enter the barcode manually below.";
+      this._error = t("scanner.barcode_unsupported");
       this.dispatchEvent(
         new CustomEvent("scanner-error", {
           detail: { error: this._error },
@@ -137,7 +138,7 @@ export class BarcodeScanner extends LitElement {
 
     const blocked = cameraBlockedReason();
     if (blocked) {
-      this._error = `${blocked} Enter the barcode manually below.`;
+      this._error = t("scanner.barcode_enter_manually", { reason: blocked });
       this.dispatchEvent(
         new CustomEvent("scanner-error", {
           detail: { error: this._error },
@@ -168,7 +169,7 @@ export class BarcodeScanner extends LitElement {
       this._scanning = true;
       this._scanFrame();
     } catch (err: any) {
-      this._error = `${describeCameraError(err)} Enter the barcode manually below.`;
+      this._error = t("scanner.barcode_enter_manually", { reason: describeCameraError(err) });
       this.dispatchEvent(
         new CustomEvent("scanner-error", {
           detail: { error: this._error },
@@ -239,7 +240,7 @@ export class BarcodeScanner extends LitElement {
                 <div class="scan-line"></div>
               </div>
             </div>
-            <div class="hint">Point the camera at the barcode on the bottle</div>
+            <div class="hint">${t("scanner.barcode_hint")}</div>
           `}
     `;
   }

@@ -24,6 +24,7 @@ import {
   sameContainer,
 } from "../utils/location";
 import { Suggestion, suggestDestinations } from "../utils/suggest";
+import { t, tn } from "../i18n/index";
 
 import "./barcode-scanner";
 import "./label-camera";
@@ -676,18 +677,18 @@ export class AddWineDialog extends LitElement {
         this._step = "details";
       } else {
         this._wineData = { ...this._wineData, barcode: this._barcode.trim() };
-        this._onBarcodeLookupFailed("No match for this barcode.");
+        this._onBarcodeLookupFailed("no_match");
       }
     } catch (err) {
       if (session !== this._session) return;
       this._wineData = { ...this._wineData, barcode: this._barcode.trim() };
-      this._onBarcodeLookupFailed("Barcode lookup failed.");
+      this._onBarcodeLookupFailed("lookup_failed");
     }
 
     this._loading = false;
   }
 
-  private _onBarcodeLookupFailed(reason: string) {
+  private _onBarcodeLookupFailed(reason: "no_match" | "lookup_failed") {
     // Not every bottle has a scannable/known barcode — fall back to AI
     // label recognition automatically instead of dead-ending on "enter
     // details manually" when it's available.
@@ -697,9 +698,13 @@ export class AddWineDialog extends LitElement {
       this._showBackPrompt = false;
       this._captureStage = "front";
       this._frontImageRaw = "";
-      this._error = `${reason} Take a photo of the label instead.`;
+      this._error = reason === "no_match"
+        ? t("addWine.error.no_match_try_photo")
+        : t("addWine.error.lookup_failed_try_photo");
     } else {
-      this._error = `${reason} You can enter details manually.`;
+      this._error = reason === "no_match"
+        ? t("addWine.error.no_match_manual")
+        : t("addWine.error.lookup_failed_manual");
     }
   }
 
@@ -724,10 +729,10 @@ export class AddWineDialog extends LitElement {
       if (result.results && result.results.length > 0) {
         this._searchResults = result.results;
       } else {
-        this._error = "No results found. You can enter details manually.";
+        this._error = t("addWine.error.no_results");
       }
     } catch {
-      this._error = "Search failed. You can enter details manually.";
+      this._error = t("addWine.error.search_failed");
     }
 
     this._loading = false;
@@ -821,15 +826,15 @@ export class AddWineDialog extends LitElement {
         this._frontImageRaw = "";
       } else {
         // Show specific error from backend if available
-        const errorDetail = result.error || "Unknown error";
-        this._error = `Label recognition failed: ${errorDetail}`;
+        const errorDetail = result.error || t("addWine.error.unknown_error");
+        this._error = t("addWine.error.label_failed", { error: errorDetail });
         console.error("Wine Cellar: label recognition failed:", errorDetail);
       }
     } catch (err: any) {
       if (session !== this._session) return;
       const msg = err?.message || String(err);
       console.error("Wine Cellar: label recognition error:", msg);
-      this._error = `Label recognition error: ${msg}`;
+      this._error = t("addWine.error.label_error", { error: msg });
     }
 
     this._labelLoading = false;
@@ -860,9 +865,12 @@ export class AddWineDialog extends LitElement {
     // growing it beyond its configured capacity. Refuse instead, the way
     // drag-and-drop and paste already do.
     const { used, capacity, nextDepth, full } = this._zoneUsage(sr);
-    const label = sr.name || (sr.type === "box" ? "This box" : "This bin");
     if (full) {
-      this._error = `${label} is full (${used}/${capacity}). Free a slot, or raise its capacity in Manage Racks.`;
+      this._error = sr.name
+        ? t("addWine.error.bin_full", { name: sr.name, used, capacity })
+        : sr.type === "box"
+          ? t("addWine.error.unnamed_box_full", { used, capacity })
+          : t("addWine.error.unnamed_bin_full", { used, capacity });
       return;
     }
     this._error = "";
@@ -881,7 +889,7 @@ export class AddWineDialog extends LitElement {
     const cabinet = this.cabinets.find((cab) => cab.id === c.cabinetId);
     const patch = placementIn(c, cabinet, this.wines);
     if (!patch) {
-      this._error = `${containerLabel(c, this.cabinets)} is full. Free a slot, or raise its capacity in Manage Racks.`;
+      this._error = t("addWine.error.container_full", { name: containerLabel(c, this.cabinets) });
       return;
     }
     this._error = "";
@@ -918,7 +926,7 @@ export class AddWineDialog extends LitElement {
       } else {
         const slots = this._planSlots(this._quantity);
         if (!slots.length) {
-          this._error = "No free slot left at that destination.";
+          this._error = t("addWine.error.no_free_slot");
           this._loading = false;
           return;
         }
@@ -952,7 +960,7 @@ export class AddWineDialog extends LitElement {
       }
       this._close();
     } catch (err) {
-      this._error = this.buyListMode ? "Failed to add to buy list." : "Failed to add wine.";
+      this._error = this.buyListMode ? t("addWine.error.add_buy_list_failed") : t("addWine.error.add_wine_failed");
     }
     this._addProgress = 0;
     this._loading = false;
@@ -971,7 +979,7 @@ export class AddWineDialog extends LitElement {
       );
       this._close();
     } catch (err) {
-      this._error = "Failed to add to buy list.";
+      this._error = t("addWine.error.add_buy_list_failed");
     }
     this._loading = false;
   }
@@ -1002,15 +1010,15 @@ export class AddWineDialog extends LitElement {
             @scanner-error=${(e: CustomEvent) => { this._error = e.detail.error; this._scanMode = "idle"; }}
           ></barcode-scanner>
           ${this._loading
-            ? html`<div class="label-loading"><span class="loading-spinner"></span><div style="margin-top: 8px">Looking up barcode...</div></div>`
+            ? html`<div class="label-loading"><span class="loading-spinner"></span><div style="margin-top: 8px">${t("addWine.scan.looking_up_barcode")}</div></div>`
             : nothing}
           ${this._error ? html`<div class="error-msg">${this._error}</div>` : nothing}
           <div class="camera-actions">
-            <button class="btn btn-outline" @click=${() => { this._scanMode = "idle"; this._error = ""; }}>Cancel Scan</button>
+            <button class="btn btn-outline" @click=${() => { this._scanMode = "idle"; this._error = ""; }}>${t("addWine.scan.cancel_scan")}</button>
           </div>
         </div>
         <div class="dialog-footer">
-          <button class="btn btn-outline" @click=${this._close}>Cancel</button>
+          <button class="btn btn-outline" @click=${this._close}>${t("common.cancel")}</button>
         </div>
       `;
     }
@@ -1023,26 +1031,26 @@ export class AddWineDialog extends LitElement {
             ? html`
                 <div class="label-loading">
                   <span class="loading-spinner"></span>
-                  <div style="margin-top: 8px">Analyzing label with AI...</div>
+                  <div style="margin-top: 8px">${t("addWine.scan.analyzing_label")}</div>
                 </div>
               `
             : this._showBackPrompt
               ? html`
                   <div style="text-align:center;padding:24px 12px">
                     <div style="font-size:2em;margin-bottom:8px">✅</div>
-                    <div style="margin-bottom:12px;font-weight:500">Front label captured</div>
+                    <div style="margin-bottom:12px;font-weight:500">${t("addWine.scan.front_captured")}</div>
                     <p style="font-size:0.85em;color:var(--wc-text-secondary);margin-bottom:16px">
-                      Add a photo of the back label too? It often has the vintage year (and sometimes a barcode).
+                      ${t("addWine.scan.back_prompt")}
                     </p>
                     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-                      <button class="btn btn-primary" @click=${() => { this._showBackPrompt = false; this._captureStage = "back"; }}>📷 Add Back Photo</button>
-                      <button class="btn btn-outline" @click=${() => this._finishLabelScan()}>Skip, Use Front Only</button>
+                      <button class="btn btn-primary" @click=${() => { this._showBackPrompt = false; this._captureStage = "back"; }}>📷 ${t("addWine.scan.add_back_photo")}</button>
+                      <button class="btn btn-outline" @click=${() => this._finishLabelScan()}>${t("addWine.scan.skip_front_only")}</button>
                     </div>
                   </div>
                 `
               : html`
                   ${this._captureStage === "back"
-                    ? html`<div class="hint" style="text-align:center;margin-bottom:6px">Now photograph the back label</div>`
+                    ? html`<div class="hint" style="text-align:center;margin-bottom:6px">${t("addWine.scan.photograph_back")}</div>`
                     : nothing}
                   <label-camera
                     .active=${true}
@@ -1058,11 +1066,11 @@ export class AddWineDialog extends LitElement {
               this._showBackPrompt = false;
               this._captureStage = "front";
               this._frontImageRaw = "";
-            }}>Cancel</button>
+            }}>${t("common.cancel")}</button>
           </div>
         </div>
         <div class="dialog-footer">
-          <button class="btn btn-outline" @click=${this._close}>Cancel</button>
+          <button class="btn btn-outline" @click=${this._close}>${t("common.cancel")}</button>
         </div>
       `;
     }
@@ -1074,34 +1082,34 @@ export class AddWineDialog extends LitElement {
           <button class="scan-option" @click=${() => { this._scanMode = "barcode"; this._error = ""; }}>
             <span class="scan-option-icon">📷</span>
             <div class="scan-option-text">
-              <div class="scan-option-title">Scan Barcode</div>
-              <div class="scan-option-desc">Point camera at wine bottle barcode</div>
+              <div class="scan-option-title">${t("addWine.scan.scan_barcode")}</div>
+              <div class="scan-option-desc">${t("addWine.scan.scan_barcode_desc")}</div>
             </div>
           </button>
 
           <button
             class="scan-option ${this._hasGemini ? "" : "disabled"}"
             @click=${() => this._hasGemini && (() => { this._scanMode = "label"; this._error = ""; })()}
-            title=${this._hasGemini ? "" : "Configure Gemini API key in integration settings"}
+            title=${this._hasGemini ? "" : t("addWine.scan.recognize_label_needs_key_title")}
           >
             <span class="scan-option-icon">🤖</span>
             <div class="scan-option-text">
-              <div class="scan-option-title">Recognize Label</div>
+              <div class="scan-option-title">${t("addWine.scan.recognize_label")}</div>
               <div class="scan-option-desc">
                 ${this._hasGemini
-                  ? "Take a photo of the wine label"
-                  : "Requires Gemini API key in settings"}
+                  ? t("addWine.scan.recognize_label_desc")
+                  : t("addWine.scan.recognize_label_needs_key")}
               </div>
             </div>
           </button>
         </div>
 
-        <div class="or-divider">or enter manually</div>
+        <div class="or-divider">${t("addWine.scan.or_enter_manually")}</div>
 
         <div class="barcode-input-row">
           <input
             type="text"
-            placeholder="Enter barcode..."
+            placeholder=${t("addWine.scan.barcode_placeholder")}
             .value=${this._barcode}
             @input=${(e: InputEvent) =>
               (this._barcode = (e.target as HTMLInputElement).value)}
@@ -1111,7 +1119,7 @@ export class AddWineDialog extends LitElement {
           <button class="btn btn-primary" @click=${this._lookupBarcode}>
             ${this._loading
               ? html`<span class="loading-spinner"></span>`
-              : "Look Up"}
+              : t("addWine.scan.look_up")}
           </button>
         </div>
 
@@ -1129,20 +1137,20 @@ export class AddWineDialog extends LitElement {
             `
           : nothing}
 
-        <div class="or-divider">or search by name</div>
+        <div class="or-divider">${t("addWine.scan.or_search_by_name")}</div>
 
         <div class="barcode-input-row">
           <input
             class="search-input"
             type="text"
-            placeholder="Search wine name..."
+            placeholder=${t("addWine.scan.search_placeholder")}
             @keypress=${(e: KeyboardEvent) =>
               e.key === "Enter" && this._searchWine()}
           />
           <button class="btn btn-outline" @click=${this._searchWine}>
             ${this._loading
               ? html`<span class="loading-spinner"></span>`
-              : "Search"}
+              : t("addWine.scan.search")}
           </button>
         </div>
 
@@ -1150,7 +1158,7 @@ export class AddWineDialog extends LitElement {
           ? html`
               <div class="search-results">
                 <div class="search-results-label">
-                  ${this._searchResults.length} result${this._searchResults.length > 1 ? "s" : ""} — tap to select
+                  ${tn("addWine.scan.results", this._searchResults.length)}
                 </div>
                 ${this._searchResults.map(
                   (item) => html`
@@ -1162,7 +1170,7 @@ export class AddWineDialog extends LitElement {
                         ? html`<img class="search-result-thumb" src="${item.image_url}" alt="" />`
                         : html`<div class="search-result-thumb" style="display:flex;align-items:center;justify-content:center;font-size:1.2em;">🍷</div>`}
                       <div class="search-result-info">
-                        <div class="search-result-name">${item.name || "Unknown"}</div>
+                        <div class="search-result-name">${item.name || t("common.unknown")}</div>
                         <div class="search-result-meta">
                           ${item.winery || ""}${item.vintage ? ` · ${item.vintage}` : ""}${item.region ? ` · ${item.region}` : ""}
                         </div>
@@ -1183,12 +1191,12 @@ export class AddWineDialog extends LitElement {
       </div>
 
       <div class="dialog-footer">
-        <button class="btn btn-outline" @click=${this._close}>Cancel</button>
+        <button class="btn btn-outline" @click=${this._close}>${t("common.cancel")}</button>
         <button
           class="btn btn-outline"
           @click=${() => this._goToStep("details")}
         >
-          Skip → Manual Entry
+          ${t("addWine.scan.skip_manual")}
         </button>
       </div>
     `;
@@ -1198,7 +1206,7 @@ export class AddWineDialog extends LitElement {
     return html`
       <div class="dialog-body">
         <div class="form-group">
-          <label>Wine Name *</label>
+          <label>${t("addWine.field.name_required")}</label>
           <input
             type="text"
             .value=${this._wineData.name || ""}
@@ -1209,7 +1217,7 @@ export class AddWineDialog extends LitElement {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Winery</label>
+            <label>${t("addWine.field.winery")}</label>
             <input
               type="text"
               .value=${this._wineData.winery || ""}
@@ -1218,7 +1226,7 @@ export class AddWineDialog extends LitElement {
             />
           </div>
           <div class="form-group">
-            <label>Vintage</label>
+            <label>${t("addWine.field.vintage")}</label>
             <input
               type="number"
               .value=${this._wineData.vintage?.toString() || ""}
@@ -1230,7 +1238,7 @@ export class AddWineDialog extends LitElement {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Type</label>
+            <label>${t("addWine.field.type")}</label>
             <select
               @change=${(e: Event) =>
                 this._updateField("type", (e.target as HTMLSelectElement).value)}
@@ -1242,7 +1250,7 @@ export class AddWineDialog extends LitElement {
             </select>
           </div>
           <div class="form-group">
-            <label>Purchase Price</label>
+            <label>${t("addWine.field.purchase_price")}</label>
             <input
               type="number"
               step="0.01"
@@ -1255,7 +1263,7 @@ export class AddWineDialog extends LitElement {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Current Value</label>
+            <label>${t("addWine.field.current_value")}</label>
             <input
               type="number"
               step="0.01"
@@ -1265,7 +1273,7 @@ export class AddWineDialog extends LitElement {
             />
           </div>
           <div class="form-group">
-            <label>Region</label>
+            <label>${t("addWine.field.region")}</label>
             <input
               type="text"
               .value=${this._wineData.region || ""}
@@ -1277,7 +1285,7 @@ export class AddWineDialog extends LitElement {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Country</label>
+            <label>${t("addWine.field.country")}</label>
             <input
               type="text"
               .value=${this._wineData.country || ""}
@@ -1299,7 +1307,7 @@ export class AddWineDialog extends LitElement {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Purchase Date</label>
+            <label>${t("addWine.field.purchase_date")}</label>
             <input
               type="date"
               .value=${this._wineData.purchase_date || ""}
@@ -1308,10 +1316,10 @@ export class AddWineDialog extends LitElement {
             />
           </div>
           <div class="form-group">
-            <label>Drink By</label>
+            <label>${t("addWine.field.drink_by")}</label>
             <input
               type="text"
-              placeholder="e.g. 2030"
+              placeholder=${t("addWine.field.drink_by_placeholder")}
               .value=${this._wineData.drink_by || ""}
               @input=${(e: InputEvent) =>
                 this._updateField("drink_by", (e.target as HTMLInputElement).value)}
@@ -1320,7 +1328,7 @@ export class AddWineDialog extends LitElement {
         </div>
 
         <div class="form-group">
-          <label>Notes</label>
+          <label>${t("addWine.field.notes")}</label>
           <textarea
             .value=${this._wineData.notes || ""}
             @input=${(e: InputEvent) =>
@@ -1329,7 +1337,7 @@ export class AddWineDialog extends LitElement {
         </div>
 
         <div class="rating-section">
-          <div class="rating-label">My Rating</div>
+          <div class="rating-label">${t("addWine.field.my_rating")}</div>
           <star-rating
             .value=${this._wineData.user_rating || 0}
             @rating-change=${(e: CustomEvent) =>
@@ -1340,7 +1348,7 @@ export class AddWineDialog extends LitElement {
 
       <div class="dialog-footer">
         <button class="btn btn-outline" @click=${() => this._goToStep("scan")}>
-          ← Back
+          ← ${t("common.back")}
         </button>
         ${!this.buyListMode
           ? html`
@@ -1349,9 +1357,9 @@ export class AddWineDialog extends LitElement {
                 style="background: #e65100;"
                 @click=${this._quickAddToBuyList}
                 ?disabled=${!this._wineData.name || this._loading}
-                title="Save to buy list instead of cellar"
+                title=${t("addWine.buy_list_title")}
               >
-                ${this._loading ? html`<span class="loading-spinner"></span>` : "🛒 Buy List"}
+                ${this._loading ? html`<span class="loading-spinner"></span>` : `🛒 ${t("addWine.buy_list")}`}
               </button>
             `
           : nothing}
@@ -1360,7 +1368,7 @@ export class AddWineDialog extends LitElement {
           @click=${() => this._goToStep(this.buyListMode ? "confirm" : "location")}
           ?disabled=${!this._wineData.name}
         >
-          Next →
+          ${t("common.next")} →
         </button>
       </div>
     `;
@@ -1375,14 +1383,19 @@ export class AddWineDialog extends LitElement {
     const current = containerOf(this._wineData as Wine);
 
     const spaceText = (s: Suggestion) => {
-      if (s.usage.full) return `Full · ${s.usage.used}/${s.usage.capacity}`;
-      if (!Number.isFinite(s.usage.free)) return "Room";
-      return s.usage.free === 1 ? "1 free" : `${s.usage.free} free`;
+      if (s.usage.full) return t("addWine.suggest.full", { used: s.usage.used, capacity: s.usage.capacity });
+      if (!Number.isFinite(s.usage.free)) return t("addWine.suggest.room");
+      return tn("addWine.suggest.free", s.usage.free);
     };
+
+    // The sentence around the "split into" button: {target} marks where the
+    // button goes, so translations can place it anywhere in the sentence.
+    const alternativeText = (free: number) =>
+      t("addWine.suggest.alternative", { free: tn("addWine.suggest.free", free) }).split("{target}");
 
     return html`
       <div class="suggest-strip">
-        <div class="suggest-title">Suggested — where its relatives are</div>
+        <div class="suggest-title">${t("addWine.suggest.title")}</div>
         ${suggestions.map((s) => {
           const selected = !!current && sameContainer(current, s.container);
           return html`
@@ -1398,16 +1411,16 @@ export class AddWineDialog extends LitElement {
               </span>
             </button>
             ${s.alternative
-              ? html`
-                  <div class="suggest-alt">
-                    No room left there — split the series into
-                    <button @click=${() => this._applyContainer(s.alternative!.container)}>
-                      ${s.alternative.label}
-                    </button>
-                    (${s.alternative.free === 1 ? "1 free" : `${s.alternative.free} free`}), or free a
-                    slot first.
-                  </div>
-                `
+              ? (() => {
+                  const [before, after] = alternativeText(s.alternative.free);
+                  return html`
+                    <div class="suggest-alt">
+                      ${before}<button @click=${() => this._applyContainer(s.alternative!.container)}>
+                        ${s.alternative.label}
+                      </button>${after}
+                    </div>
+                  `;
+                })()
               : nothing}
           `;
         })}
@@ -1422,9 +1435,9 @@ export class AddWineDialog extends LitElement {
 
     return html`
       <div class="dialog-body">
-        <div style="font-weight: 500; margin-bottom: 8px">Choose Location</div>
+        <div style="font-weight: 500; margin-bottom: 8px">${t("addWine.location.title")}</div>
         <div style="font-size: 0.85em; color: var(--wc-text-secondary); margin-bottom: 12px">
-          Select a cabinet and position for this bottle
+          ${t("addWine.location.hint")}
         </div>
 
         ${this._renderSuggestions()}
@@ -1439,7 +1452,7 @@ export class AddWineDialog extends LitElement {
                 }}
               >
                 <div class="cab-name">${cab.name}</div>
-                <div class="cab-info">${cab.rows}×${cab.cols} slots</div>
+                <div class="cab-info">${t("addWine.location.cabinet_slots", { rows: cab.rows, cols: cab.cols })}</div>
               </div>
             `
           )}
@@ -1447,13 +1460,13 @@ export class AddWineDialog extends LitElement {
 
         ${selectedCabinet && zones.length > 0 ? html`
           <div style="margin-top:12px">
-            <label style="display:block;font-size:0.8em;color:var(--wc-text-secondary);margin-bottom:6px">Bulk / Box Zone</label>
+            <label style="display:block;font-size:0.8em;color:var(--wc-text-secondary);margin-bottom:6px">${t("addWine.location.zone_label")}</label>
             <div style="display:flex;flex-wrap:wrap;gap:6px">
               <button
                 class="btn ${!hasZone ? "btn-primary" : "btn-outline"}"
                 style="font-size:0.8em;padding:6px 10px"
                 @click=${() => this._updateField("zone", "")}
-              >None — use grid Row/Col</button>
+              >${t("addWine.location.no_zone")}</button>
               ${zones.map((sr) => {
                 const usage = this._zoneUsage(sr);
                 const selected = this._wineData.zone === `storage-${sr.row}`;
@@ -1461,10 +1474,10 @@ export class AddWineDialog extends LitElement {
                   <button
                     class="btn ${selected ? "btn-primary" : "btn-outline"}"
                     style="font-size:0.8em;padding:6px 10px${usage.full ? ";opacity:0.5" : ""}"
-                    title=${usage.full ? "Full — free a slot or raise its capacity" : ""}
+                    title=${usage.full ? t("addWine.location.zone_full_title") : ""}
                     @click=${() => this._selectZone(sr)}
                   >
-                    ${sr.name || (sr.type === "box" ? "Box" : "Bulk Bin")}
+                    ${sr.name || (sr.type === "box" ? t("location.box") : t("location.bulk_bin"))}
                     <span style="opacity:0.75">${usage.used}/${usage.capacity}</span>
                   </button>
                 `;
@@ -1477,7 +1490,7 @@ export class AddWineDialog extends LitElement {
           ? html`
               <div class="pos-inputs">
                 <div class="form-group">
-                  <label>Row (1-based)</label>
+                  <label>${t("addWine.location.row")}</label>
                   <input
                     type="number"
                     min="1"
@@ -1487,7 +1500,7 @@ export class AddWineDialog extends LitElement {
                   />
                 </div>
                 <div class="form-group">
-                  <label>Column (1-based)</label>
+                  <label>${t("addWine.location.column")}</label>
                   <input
                     type="number"
                     min="1"
@@ -1504,10 +1517,10 @@ export class AddWineDialog extends LitElement {
 
       <div class="dialog-footer">
         <button class="btn btn-outline" @click=${() => this._goToStep("details")}>
-          ← Back
+          ← ${t("common.back")}
         </button>
         <button class="btn btn-primary" @click=${() => this._onLocationNext()}>
-          Next →
+          ${t("common.next")} →
         </button>
       </div>
     `;
@@ -1519,19 +1532,19 @@ export class AddWineDialog extends LitElement {
     // findable position — it silently vanishes (assigned to the cabinet,
     // but rendered nowhere). Catch that here instead of at save time.
     if (d.cabinet_id && !d.zone && (d.row == null || d.col == null || isNaN(d.row) || isNaN(d.col))) {
-      this._error = "Pick a zone, or enter both Row and Column, so the bottle has a findable spot.";
+      this._error = t("addWine.error.no_position");
       return;
     }
 
     const cabinet = this.cabinets.find((c) => c.id === d.cabinet_id);
     if (cabinet && !d.zone && d.row != null && d.col != null) {
       if (d.row < 0 || d.row >= cabinet.rows || d.col < 0 || d.col >= rowWidth(cabinet, d.row)) {
-        this._error = `That slot is outside ${cabinet.name} (${cabinet.rows} rows × ${cabinet.cols} columns).`;
+        this._error = t("addWine.error.outside_rack", { rack: cabinet.name, rows: cabinet.rows, cols: cabinet.cols });
         return;
       }
       const isStorageRow = (cabinet.storage_rows || []).some((sr) => sr.row === d.row);
       if (isStorageRow) {
-        this._error = "That row is a bin or box, not grid slots — pick it from the zone list above.";
+        this._error = t("addWine.error.storage_row");
         return;
       }
       // Stack behind whatever is already in the slot, up to the rack's depth,
@@ -1545,7 +1558,12 @@ export class AddWineDialog extends LitElement {
       let depth = 0;
       while (occupied.has(depth)) depth++;
       if (depth >= rackDepth) {
-        this._error = `Row ${d.row + 1}, column ${d.col + 1} is full (${occupied.size}/${rackDepth} deep).`;
+        this._error = t("addWine.error.slot_full", {
+          row: d.row + 1,
+          col: d.col + 1,
+          used: occupied.size,
+          depth: rackDepth,
+        });
         return;
       }
       this._wineData = { ...this._wineData, depth };
@@ -1564,7 +1582,7 @@ export class AddWineDialog extends LitElement {
 
     return html`
       <div class="qty-row">
-        <span class="qty-label">Bottles</span>
+        <span class="qty-label">${t("addWine.confirm.qty_label")}</span>
         <div class="qty-stepper">
           <button
             class="qty-btn"
@@ -1589,12 +1607,12 @@ export class AddWineDialog extends LitElement {
       </div>
       <div class="qty-hint">
         ${available === null
-          ? "Identical bottles, added unassigned."
+          ? t("addWine.confirm.qty_unassigned")
           : available === 0
-            ? "That destination is full."
-            : html`${available} slot${available > 1 ? "s" : ""} free here.
+            ? t("addWine.confirm.qty_destination_full")
+            : html`${tn("addWine.confirm.qty_free_here", available)}
               ${destination && destination.length > 1
-                ? `The ${destination.length} bottles take consecutive free slots.`
+                ? tn("addWine.confirm.qty_consecutive", destination.length)
                 : ""}`}
       </div>
     `;
@@ -1603,30 +1621,33 @@ export class AddWineDialog extends LitElement {
   private _renderConfirmStep() {
     const cabinetName =
       this.cabinets.find((c) => c.id === this._wineData.cabinet_id)?.name ||
-      "Unassigned";
+      t("location.unassigned");
     const zoneCabinet = this.cabinets.find((c) => c.id === this._wineData.cabinet_id);
     const zoneRow = this._wineData.zone
       ? zoneCabinet?.storage_rows.find((sr) => `storage-${sr.row}` === this._wineData.zone)
       : undefined;
     const posLabel = zoneRow
-      ? zoneRow.name || (zoneRow.type === "box" ? "Box" : "Bulk Bin")
+      ? zoneRow.name || (zoneRow.type === "box" ? t("location.box") : t("location.bulk_bin"))
       : this._wineData.row != null && this._wineData.col != null
-        ? `Row ${(this._wineData.row ?? 0) + 1}, Col ${(this._wineData.col ?? 0) + 1}`
-        : "Not specified";
+        ? t("addWine.confirm.position_grid", {
+            row: (this._wineData.row ?? 0) + 1,
+            col: (this._wineData.col ?? 0) + 1,
+          })
+        : t("addWine.confirm.not_specified");
 
     return html`
       <div class="dialog-body">
-        <div style="font-weight: 500; margin-bottom: 12px">Confirm & Add</div>
+        <div style="font-weight: 500; margin-bottom: 12px">${t("addWine.confirm.title")}</div>
 
         <div class="confirm-summary">
           <div class="summary-row">
-            <span class="summary-label">Name</span>
+            <span class="summary-label">${t("addWine.field.name")}</span>
             <span class="summary-value">${this._wineData.name}</span>
           </div>
           ${this._wineData.winery
             ? html`
                 <div class="summary-row">
-                  <span class="summary-label">Winery</span>
+                  <span class="summary-label">${t("addWine.field.winery")}</span>
                   <span class="summary-value">${this._wineData.winery}</span>
                 </div>
               `
@@ -1634,13 +1655,13 @@ export class AddWineDialog extends LitElement {
           ${this._wineData.vintage
             ? html`
                 <div class="summary-row">
-                  <span class="summary-label">Vintage</span>
+                  <span class="summary-label">${t("addWine.field.vintage")}</span>
                   <span class="summary-value">${this._wineData.vintage}</span>
                 </div>
               `
             : nothing}
           <div class="summary-row">
-            <span class="summary-label">Type</span>
+            <span class="summary-label">${t("addWine.field.type")}</span>
             <span class="summary-value">
               ${wineTypeLabel(this._wineData.type || "red")}
             </span>
@@ -1649,19 +1670,19 @@ export class AddWineDialog extends LitElement {
             ? nothing
             : html`
                 <div class="summary-row">
-                  <span class="summary-label">Cabinet</span>
+                  <span class="summary-label">${t("addWine.field.cabinet")}</span>
                   <span class="summary-value">${cabinetName}</span>
                 </div>
                 <div class="summary-row">
-                  <span class="summary-label">Position</span>
+                  <span class="summary-label">${t("addWine.field.position")}</span>
                   <span class="summary-value">${posLabel}</span>
                 </div>
               `}
           ${this._wineData.user_rating
             ? html`
                 <div class="summary-row">
-                  <span class="summary-label">My Rating</span>
-                  <span class="summary-value">${this._wineData.user_rating}/5</span>
+                  <span class="summary-label">${t("addWine.field.my_rating")}</span>
+                  <span class="summary-value">${t("addWine.confirm.rating_value", { rating: this._wineData.user_rating })}</span>
                 </div>
               `
             : nothing}
@@ -1676,7 +1697,7 @@ export class AddWineDialog extends LitElement {
 
       <div class="dialog-footer">
         <button class="btn btn-outline" @click=${() => this._goToStep(this.buyListMode ? "details" : "location")}>
-          ← Back
+          ← ${t("common.back")}
         </button>
         <button class="btn btn-primary" @click=${this._addWine}>
           ${this._loading
@@ -1684,10 +1705,10 @@ export class AddWineDialog extends LitElement {
                 ? html` ${this._addProgress}/${this._quantity}`
                 : nothing}`
             : this.buyListMode
-              ? "Add to Buy List"
+              ? t("addWine.confirm.add_to_buy_list")
               : this._quantity > 1
-                ? `Add ${this._quantity} Bottles`
-                : "Add Wine"}
+                ? tn("addWine.confirm.add_bottles", this._quantity)
+                : t("addWine.confirm.add_wine")}
         </button>
       </div>
     `;
@@ -1699,7 +1720,7 @@ export class AddWineDialog extends LitElement {
     return html`
       <div class="dialog-overlay" @click=${this._close}>
         <div class="dialog" @click=${(e: Event) => e.stopPropagation()}>
-          <div class="dialog-header">${this.buyListMode ? "Add to Buy List" : "Add Wine"}</div>
+          <div class="dialog-header">${this.buyListMode ? t("addWine.title_buy_list") : t("addWine.title")}</div>
           ${this._renderStepIndicator()}
           ${this._step === "scan" ? this._renderScanStep() : nothing}
           ${this._step === "details" ? this._renderDetailsStep() : nothing}

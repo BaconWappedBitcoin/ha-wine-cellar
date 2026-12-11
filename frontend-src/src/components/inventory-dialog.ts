@@ -1,8 +1,20 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { Wine, Cabinet, WineType, WINE_TYPE_COLORS, wineTypeLabel, WineHistoryItem, getWineLocation } from "../models";
+import {
+  Wine,
+  Cabinet,
+  WineType,
+  WINE_TYPE_COLORS,
+  WINE_TYPES,
+  wineTypeLabel,
+  WineHistoryItem,
+  getWineLocation,
+  REMOVAL_REASON_IDS,
+  removalReasonLabel,
+} from "../models";
 import { sharedStyles } from "../styles";
 import { MAX_BOTTLES_PER_ROW, decodeCsvBytes, parseWineCsv } from "../utils/csv-import";
+import { t, tn } from "../i18n/index";
 import {
   matchesQuery,
   normalizeText,
@@ -47,6 +59,19 @@ const DEFAULT_FILTERS = {
   vintageMax: null as number | null,
   preset: "all" as Preset,
 };
+
+// Removal reasons with a translated label; any other reason is shown as stored.
+const KNOWN_REASONS = new Set<string>([...REMOVAL_REASON_IDS, "removed_on_vivino"]);
+
+// Stands in for a number in a translated sentence so the number can be
+// rendered with markup (bold) wherever the translation puts it.
+const MARK = "\u0000";
+
+// A translated sentence containing MARK, with `value` rendered in its place.
+function withValue(text: string, value: unknown) {
+  const [before, after = ""] = text.split(MARK);
+  return html`${before}${value}${after}`;
+}
 
 @customElement("inventory-dialog")
 export class InventoryDialog extends LitElement {
@@ -955,35 +980,40 @@ export class InventoryDialog extends LitElement {
     this._confirmEnrichRetry = false;
     if (!wines.length) return;
 
-    const sourceLabel = source === "vivino" ? "Vivino" : "the AI";
     this._enriching = source;
-    this._statusMsg = `Refreshing ${wines.length} wines via ${sourceLabel}…`;
+    this._statusMsg = tn(
+      source === "vivino" ? "inventory.enrich_running_vivino" : "inventory.enrich_running_ai",
+      wines.length
+    );
     try {
       const result = await this.hass.callWS({
         type: source === "vivino" ? "wine_cellar/batch_refresh_vivino" : "wine_cellar/batch_analyze_wines",
         wine_ids: wines.map((w) => w.id),
       });
       if (result?.error) {
-        this._statusMsg = `Refresh failed: ${result.error}`;
+        this._statusMsg = t("inventory.refresh_failed", { error: result.error });
       } else {
         const updated = result?.updated ?? 0;
         const unchanged = result?.unchanged ?? 0;
         const errors = result?.errors ?? 0;
-        const source = sourceLabel;
-        const parts = [`${updated} updated`];
-        if (unchanged) parts.push(`${unchanged} had nothing new on ${source}`);
-        if (errors) parts.push(`${errors} could not be reached`);
-        this._statusMsg =
-          `${parts.join(", ")}.` +
-          (unchanged
-            ? retry
-              ? " Their check date is updated — try again later."
-              : " Their check date is updated; they move to the retry line."
-            : "");
+        const parts = [tn("inventory.enrich_updated", updated)];
+        if (unchanged) {
+          parts.push(
+            tn(
+              source === "vivino" ? "inventory.enrich_unchanged_vivino" : "inventory.enrich_unchanged_ai",
+              unchanged
+            )
+          );
+        }
+        if (errors) parts.push(tn("inventory.enrich_unreachable", errors));
+        if (unchanged) {
+          parts.push(retry ? t("inventory.enrich_try_later") : t("inventory.enrich_moved_to_retry"));
+        }
+        this._statusMsg = parts.join(" ");
         this.dispatchEvent(new CustomEvent("wine-updated", { bubbles: true, composed: true }));
       }
     } catch (err: any) {
-      this._statusMsg = `Refresh failed: ${err.message || err}`;
+      this._statusMsg = t("inventory.refresh_failed", { error: err.message || err });
     }
     this._enriching = "";
   }
@@ -1141,8 +1171,8 @@ export class InventoryDialog extends LitElement {
     for (const w of wines) {
       if (w.retail_price) totalValue += w.retail_price;
       else if (w.price) totalValue += w.price;
-      const t = w.type || "unknown";
-      byType[t] = (byType[t] || 0) + 1;
+      const type = w.type || "unknown";
+      byType[type] = (byType[type] || 0) + 1;
     }
 
     return { count, totalValue, byType };
@@ -1172,7 +1202,7 @@ export class InventoryDialog extends LitElement {
       await this.hass.callWS({ type: "wine_cellar/clear_wine_history" });
       this._historyItems = [];
       this._loadStorageInfo();
-      this._statusMsg = "History cleared";
+      this._statusMsg = t("inventory.history_cleared");
     } catch (err) {
       console.error("Failed to clear history", err);
     }
@@ -1182,20 +1212,16 @@ export class InventoryDialog extends LitElement {
     try {
       await this.hass.callWS({ type: "wine_cellar/restore_wine", history_id: historyId });
       this._historyItems = this._historyItems.filter((i) => i.id !== historyId);
-      this._statusMsg = "Wine restored to Unassigned";
+      this._statusMsg = t("inventory.wine_restored");
       this.dispatchEvent(new CustomEvent("wine-updated", { bubbles: true, composed: true }));
     } catch (err) {
       console.error("Failed to restore wine from history", err);
-      this._statusMsg = "Failed to restore wine";
+      this._statusMsg = t("inventory.wine_restore_failed");
     }
   }
 
   private _formatReason(reason: string): string {
-    const map: Record<string, string> = {
-      drank: "Drank", gifted: "Gifted", sold: "Sold",
-      broken: "Broken", spoiled: "Spoiled", other: "Other",
-    };
-    return map[reason] || reason;
+    return KNOWN_REASONS.has(reason) ? removalReasonLabel(reason) : reason;
   }
 
   private _formatDate(iso: string): string {
@@ -1207,14 +1233,14 @@ export class InventoryDialog extends LitElement {
 
   private _renderHistory() {
     if (this._historyLoading) {
-      return html`<div class="inv-empty">Loading history...</div>`;
+      return html`<div class="inv-empty">${t("inventory.history_loading")}</div>`;
     }
     if (this._historyItems.length === 0) {
       return html`
         ${this._renderStorageInfo()}
-        <div class="inv-empty">No removal history yet</div>
+        <div class="inv-empty">${t("inventory.history_empty")}</div>
         <div class="inv-footer">
-          <span class="inv-count">0 wines removed</span>
+          <span class="inv-count">${tn("inventory.history_removed", 0)}</span>
         </div>
       `;
     }
@@ -1236,21 +1262,26 @@ export class InventoryDialog extends LitElement {
             <div class="inv-right">
               ${item.price ? html`<div class="inv-price">${this.currency} ${item.price.toFixed(0)}</div>` : nothing}
               <div class="inv-location">${this._formatDate(item.removed_at)}</div>
-              <button class="inv-btn" style="margin-top:4px" @click=${() => this._restoreFromHistory(item.id)}>Restore</button>
+              <button class="inv-btn" style="margin-top:4px" @click=${() => this._restoreFromHistory(item.id)}>${t("inventory.restore")}</button>
             </div>
           </div>
         `)}
       </div>
       <div class="inv-footer">
-        <span class="inv-count">${this._historyItems.length} wines removed</span>
+        <span class="inv-count">${tn("inventory.history_removed", this._historyItems.length)}</span>
         ${this._statusMsg
           ? html`<div class="inv-status">${this._statusMsg}</div>`
           : nothing}
         <div class="inv-footer-btns">
-          <button class="inv-btn" @click=${this._clearHistory}>Clear History</button>
+          <button class="inv-btn" @click=${this._clearHistory}>${t("inventory.clear_history")}</button>
         </div>
       </div>
     `;
+  }
+
+  // A plural sentence (tn) with its {count} in bold.
+  private _boldCount(key: string, n: number) {
+    return withValue(tn(key, n, { count: MARK }), html`<strong>${n}</strong>`);
   }
 
   // Sits under the list: how many bottles are still missing data, and the two
@@ -1277,7 +1308,7 @@ export class InventoryDialog extends LitElement {
             this._confirmEnrichRetry = retry;
           }}
         >
-          ${this._enriching === source ? "Working…" : `${label} (${wines.length})`}
+          ${this._enriching === source ? t("inventory.working") : `${label} (${wines.length})`}
         </button>
       </div>
     `;
@@ -1298,32 +1329,29 @@ export class InventoryDialog extends LitElement {
           "vivino",
           needVivino,
           false,
-          html`<strong>${needVivino.length}</strong> missing pairings or description, never
-            checked against Vivino`,
-          "Fill from Vivino"
+          this._boldCount("inventory.enrich_need_vivino", needVivino.length),
+          t("inventory.fill_from_vivino")
         )}
         ${this._renderEnrichRow(
           "ai",
           needAI,
           false,
-          html`<strong>${needAI.length}</strong> missing a drink window or verdict, never
-            analyzed by AI`,
-          "Analyze with AI"
+          this._boldCount("inventory.enrich_need_ai", needAI.length),
+          t("inventory.analyze_with_ai")
         )}
         ${this._renderEnrichRow(
           "vivino",
           missVivino,
           true,
-          html`<strong>${missVivino.length}</strong> checked against Vivino, still nothing —
-            Vivino does add bottles over time`,
-          "Retry Vivino"
+          this._boldCount("inventory.enrich_miss_vivino", missVivino.length),
+          t("inventory.retry_vivino")
         )}
         ${this._renderEnrichRow(
           "ai",
           missAI,
           true,
-          html`<strong>${missAI.length}</strong> analyzed by AI, still without a verdict`,
-          "Retry AI"
+          this._boldCount("inventory.enrich_miss_ai", missAI.length),
+          t("inventory.retry_ai")
         )}
       </div>
     `;
@@ -1346,36 +1374,31 @@ export class InventoryDialog extends LitElement {
           <h3>
             ${source === "vivino"
               ? retry
-                ? "🍇 Retry Vivino?"
-                : "🍇 Fill from Vivino?"
+                ? `🍇 ${t("inventory.confirm_vivino_retry_title")}`
+                : `🍇 ${t("inventory.confirm_vivino_title")}`
               : retry
-                ? "🤖 Retry AI analysis?"
-                : "🤖 Analyze with AI?"}
+                ? `🤖 ${t("inventory.confirm_ai_retry_title")}`
+                : `🤖 ${t("inventory.confirm_ai_title")}`}
           </h3>
-          <p>
-            ${count} wine${count > 1 ? "s" : ""} will be looked up one at a time. This is a
-            slow, rate-limited network call — expect it to run for a while, and leave the
-            dialog open until it finishes.
-          </p>
+          <p>${tn("inventory.enrich_confirm_body", count)}</p>
           <div class="inv-confirm-stats">
             ${retry
-              ? html`These were already checked and came back empty. The check date is
-                  updated either way, so you can always see when the last attempt was.`
-              : html`Some will come back with nothing new — not every bottle exists in
-                  ${source === "vivino" ? "Vivino's catalogue" : "what the AI can infer"}.
-                  Those move to the retry line below rather than staying here.`}
+              ? t("inventory.enrich_confirm_retry_note")
+              : source === "vivino"
+                ? t("inventory.enrich_confirm_note_vivino")
+                : t("inventory.enrich_confirm_note_ai")}
           </div>
           <div class="inv-confirm-stats">
             ${source === "vivino"
-              ? "Fills food pairings, description, rating and the label photo where Vivino has them. Existing values are kept."
-              : "Fills the drinking verdict, drink window and critic scores where the AI can infer them. Existing values are kept."}
+              ? t("inventory.enrich_fills_vivino")
+              : t("inventory.enrich_fills_ai")}
           </div>
           <div class="inv-confirm-btns">
             <button class="inv-confirm-cancel" @click=${() => (this._confirmEnrich = "")}>
-              Cancel
+              ${t("common.cancel")}
             </button>
             <button class="inv-confirm-go" @click=${() => this._runEnrich(source, retry)}>
-              Start
+              ${t("inventory.start")}
             </button>
           </div>
         </div>
@@ -1392,14 +1415,14 @@ export class InventoryDialog extends LitElement {
     const heavy = info.history_bytes > 512 * 1024;
     return html`
       <div class="inv-storage-info ${heavy ? "heavy" : ""}">
-        Database ${this._formatBytes(info.total_bytes)} ·
-        history ${this._formatBytes(info.history_bytes)} (${share}%) ·
-        ${info.wines_count} wines, ${info.history_count} archived
+        ${tn("inventory.storage_info", info.wines_count, {
+          total: this._formatBytes(info.total_bytes),
+          history: this._formatBytes(info.history_bytes),
+          share,
+          archived: info.history_count,
+        })}
         ${heavy
-          ? html`<br /><small
-              >Home Assistant rewrites this whole file on every change —
-              clearing old history speeds up every edit.</small
-            >`
+          ? html`<br /><small>${t("inventory.storage_heavy")}</small>`
           : nothing}
       </div>
     `;
@@ -1468,9 +1491,15 @@ export class InventoryDialog extends LitElement {
         `wine-cellar-backup-${new Date().toISOString().slice(0, 10)}.json`,
         "application/json"
       );
-      this._statusMsg = `Backup saved — ${result.wines?.length || 0} wines, ${result.cabinets?.length || 0} racks, ${result.buy_list?.length || 0} buy list`;
+      this._statusMsg = t("inventory.backup_saved", {
+        contents: this._contents(
+          result.wines?.length || 0,
+          result.cabinets?.length || 0,
+          result.buy_list?.length || 0
+        ),
+      });
     } catch (err: any) {
-      this._statusMsg = `Backup failed: ${err.message || err}`;
+      this._statusMsg = t("inventory.backup_failed", { error: err.message || err });
     }
     this._backingUp = false;
   }
@@ -1495,16 +1524,14 @@ export class InventoryDialog extends LitElement {
     // Windows-1252, which text() would turn into replacement characters.
     const parsed = parseWineCsv(decodeCsvBytes(await file.arrayBuffer()));
     if (parsed.error) {
-      this._statusMsg = `Import failed: ${parsed.error}`;
+      this._statusMsg = t("csv.import_failed", { error: t(`csv.error.${parsed.error}`) });
       return;
     }
     const wines = parsed.wines;
     this._importNotes = [
-      parsed.skippedConsumed
-        ? `${parsed.skippedConsumed} row${parsed.skippedConsumed > 1 ? "s" : ""} skipped as already drunk or with no bottles left.`
-        : "",
+      parsed.skippedConsumed ? tn("csv.skipped_consumed", parsed.skippedConsumed) : "",
       parsed.cappedRows
-        ? `${parsed.cappedRows} row${parsed.cappedRows > 1 ? "s" : ""} listed more than ${MAX_BOTTLES_PER_ROW} bottles; ${MAX_BOTTLES_PER_ROW} were imported for each.`
+        ? tn("csv.capped_rows", parsed.cappedRows, { max: MAX_BOTTLES_PER_ROW })
         : "",
     ].filter(Boolean).join(" ");
 
@@ -1541,15 +1568,15 @@ export class InventoryDialog extends LitElement {
       const updated = result.updated || 0;
       const skipped = result.location_skipped || 0;
       const base = updated
-        ? `Updated ${updated} wines${added ? `, added ${added} new` : ""}.`
-        : `Imported ${added} wines successfully!`;
-      const placed = skipped
-        ? `${base} ${skipped} row${skipped > 1 ? "s" : ""} kept their previous spot — the location given was unknown, out of range or already taken.`
-        : base;
+        ? added
+          ? tn("csv.result_updated_added", updated, { added })
+          : tn("csv.result_updated", updated)
+        : tn("csv.result_imported", added);
+      const placed = skipped ? `${base} ${tn("csv.location_skipped", skipped)}` : base;
       this._statusMsg = this._importNotes ? `${placed} ${this._importNotes}` : placed;
       this.dispatchEvent(new CustomEvent("wine-updated", { bubbles: true, composed: true }));
     } catch (err: any) {
-      this._statusMsg = `Import failed: ${err.message || err}`;
+      this._statusMsg = t("csv.import_failed", { error: err.message || err });
     }
     this._importing = false;
   }
@@ -1573,18 +1600,18 @@ export class InventoryDialog extends LitElement {
       const data = JSON.parse(text);
 
       if (!data.wines || !Array.isArray(data.wines)) {
-        this._statusMsg = "Invalid backup file: missing wines array.";
+        this._statusMsg = t("inventory.invalid_backup_no_wines");
         return;
       }
       if (!data.cabinets || !Array.isArray(data.cabinets)) {
-        this._statusMsg = "Invalid backup file: missing cabinets array.";
+        this._statusMsg = t("inventory.invalid_backup_no_cabinets");
         return;
       }
 
       this._restoreData = data;
       this._confirmRestore = true;
     } catch (err: any) {
-      this._statusMsg = `Invalid JSON file: ${err.message || err}`;
+      this._statusMsg = t("inventory.invalid_json", { error: err.message || err });
     }
   }
 
@@ -1602,13 +1629,15 @@ export class InventoryDialog extends LitElement {
       });
 
       if (result.error) {
-        this._statusMsg = `Restore failed: ${result.error}`;
+        this._statusMsg = t("inventory.restore_failed", { error: result.error });
       } else {
-        this._statusMsg = `Restored ${result.wines} wines, ${result.cabinets} racks, ${result.buy_list} buy list items!`;
+        this._statusMsg = t("inventory.restored", {
+          contents: this._contents(result.wines, result.cabinets, result.buy_list),
+        });
         this.dispatchEvent(new CustomEvent("wine-updated", { bubbles: true, composed: true }));
       }
     } catch (err: any) {
-      this._statusMsg = `Restore failed: ${err.message || err}`;
+      this._statusMsg = t("inventory.restore_failed", { error: err.message || err });
     }
 
     this._restoring = false;
@@ -1619,20 +1648,22 @@ export class InventoryDialog extends LitElement {
 
   private async _serverBackupSave() {
     this._serverBackingUp = true;
-    this._serverBackupLabel = "Saving…";
+    this._serverBackupLabel = t("common.saving");
     this._statusMsg = "";
     try {
       const result = await this.hass.callWS({ type: "wine_cellar/server_backup_save" });
       if (result && result.error) {
-        this._statusMsg = `Server backup failed: ${result.error}`;
+        this._statusMsg = t("inventory.server_backup_failed", { error: result.error });
         this._serverBackupLabel = "";
       } else {
-        this._statusMsg = `Saved ${result?.wines ?? "?"} wines, ${result?.cabinets ?? "?"} racks to server`;
-        this._serverBackupLabel = "✅ Saved!";
+        this._statusMsg = t("inventory.server_backup_saved", {
+          contents: this._contents(result?.wines, result?.cabinets),
+        });
+        this._serverBackupLabel = `✅ ${t("inventory.saved")}`;
         setTimeout(() => { this._serverBackupLabel = ""; }, 4000);
       }
     } catch (err: any) {
-      this._statusMsg = `Server backup failed: ${err.message || err}`;
+      this._statusMsg = t("inventory.server_backup_failed", { error: err.message || err });
       this._serverBackupLabel = "";
     }
     this._serverBackingUp = false;
@@ -1647,16 +1678,26 @@ export class InventoryDialog extends LitElement {
       if (typeof result?.keep === "number") this._backupKeep = result.keep;
       if (Array.isArray(result?.keep_choices)) this._backupKeepChoices = result.keep_choices;
     } catch (err: any) {
-      this._statusMsg = `Failed to list backups: ${err.message || err}`;
+      this._statusMsg = t("inventory.list_backups_failed", { error: err.message || err });
       this._serverBackups = [];
     }
   }
 
   private _formatBytes(bytes: number): string {
-    if (!bytes) return "0 KB";
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (!bytes) return t("inventory.size_kb", { n: 0 });
+    if (bytes < 1024) return t("inventory.size_b", { n: bytes });
+    if (bytes < 1024 * 1024) return t("inventory.size_kb", { n: Math.round(bytes / 1024) });
+    return t("inventory.size_mb", { n: (bytes / (1024 * 1024)).toFixed(1) });
+  }
+
+  // "12 wines, 2 racks[, 3 buy list items]" for backup and restore messages.
+  // A count the server did not report is shown as "?".
+  private _contents(wines: unknown, racks: unknown, buyList?: unknown): string {
+    const count = (key: string, n: unknown) =>
+      typeof n === "number" ? tn(key, n) : tn(key, NaN, { count: "?" });
+    const parts = [count("common.wines", wines), count("inventory.racks", racks)];
+    if (buyList !== undefined) parts.push(count("inventory.buy_list_items", buyList));
+    return parts.join(", ");
   }
 
   private async _setBackupKeep(keep: number) {
@@ -1667,11 +1708,9 @@ export class InventoryDialog extends LitElement {
         updates: { server_backup_keep: keep },
       });
       this._statusMsg =
-        keep === 0
-          ? "Keeping every server backup."
-          : `Keeping the ${keep} most recent server backups.`;
+        keep === 0 ? t("inventory.keep_every") : tn("inventory.keep_recent", keep);
     } catch (err: any) {
-      this._statusMsg = `Could not save retention: ${err.message || err}`;
+      this._statusMsg = t("inventory.keep_save_failed", { error: err.message || err });
     }
   }
 
@@ -1682,13 +1721,13 @@ export class InventoryDialog extends LitElement {
         filename,
       });
       if (result?.error) {
-        this._statusMsg = `Delete failed: ${result.error}`;
+        this._statusMsg = t("inventory.delete_failed", { error: result.error });
         return;
       }
       this._serverBackups = this._serverBackups.filter((b: any) => b.filename !== filename);
-      this._statusMsg = `Deleted ${filename}`;
+      this._statusMsg = t("inventory.deleted_file", { filename });
     } catch (err: any) {
-      this._statusMsg = `Delete failed: ${err.message || err}`;
+      this._statusMsg = t("inventory.delete_failed", { error: err.message || err });
     }
   }
 
@@ -1707,13 +1746,16 @@ export class InventoryDialog extends LitElement {
     try {
       const result = await this.hass.callWS({ type: "wine_cellar/server_backup_restore", filename });
       if (result.error) {
-        this._statusMsg = `Restore failed: ${result.error}`;
+        this._statusMsg = t("inventory.restore_failed", { error: result.error });
       } else {
-        this._statusMsg = `Restored ${result.wines} wines, ${result.cabinets} racks from ${filename}`;
+        this._statusMsg = t("inventory.restored_from", {
+          contents: this._contents(result.wines, result.cabinets),
+          filename,
+        });
         this.dispatchEvent(new CustomEvent("wine-updated", { bubbles: true, composed: true }));
       }
     } catch (err: any) {
-      this._statusMsg = `Restore failed: ${err.message || err}`;
+      this._statusMsg = t("inventory.restore_failed", { error: err.message || err });
     }
     this._serverRestoring = false;
   }
@@ -1754,54 +1796,54 @@ export class InventoryDialog extends LitElement {
     return html`
       <div class="inv-filter-panel">
         <label class="inv-filter-field">
-          <span>Ready to drink</span>
+          <span>${t("inventory.filter_ready")}</span>
           <select
             @change=${(e: Event) => {
               this._dispositionFilter = (e.target as HTMLSelectElement).value;
               this._savePrefs();
             }}
           >
-            <option value="all" ?selected=${this._dispositionFilter === "all"}>Any</option>
-            <option value="D" ?selected=${this._dispositionFilter === "D"}>Drink now</option>
-            <option value="H" ?selected=${this._dispositionFilter === "H"}>Hold</option>
-            <option value="P" ?selected=${this._dispositionFilter === "P"}>Past peak</option>
+            <option value="all" ?selected=${this._dispositionFilter === "all"}>${t("inventory.any")}</option>
+            <option value="D" ?selected=${this._dispositionFilter === "D"}>${t("inventory.drink_now")}</option>
+            <option value="H" ?selected=${this._dispositionFilter === "H"}>${t("inventory.hold")}</option>
+            <option value="P" ?selected=${this._dispositionFilter === "P"}>${t("inventory.past_peak")}</option>
             <option value="none" ?selected=${this._dispositionFilter === "none"}>
-              Not analyzed
+              ${t("inventory.not_analyzed")}
             </option>
           </select>
         </label>
 
         <label class="inv-filter-field">
-          <span>Pairs with</span>
+          <span>${t("inventory.filter_pairs_with")}</span>
           <select
             @change=${(e: Event) => {
               this._foodFilter = (e.target as HTMLSelectElement).value;
               this._savePrefs();
             }}
           >
-            <option value="all" ?selected=${this._foodFilter === "all"}>Any food</option>
+            <option value="all" ?selected=${this._foodFilter === "all"}>${t("inventory.any_food")}</option>
             ${foodOptions.map(
               (f) => html`<option value=${f} ?selected=${this._foodFilter === f}>${f}</option>`
             )}
           </select>
           ${missingPairings
             ? html`<small class="inv-filter-hint"
-                >${missingPairings} wine${missingPairings > 1 ? "s have" : " has"} no pairing
-                data. Only Vivino supplies pairings — use “Fill from Vivino” below the
-                list.</small
+                >${tn("inventory.missing_pairings_hint", missingPairings, {
+                  button: t("inventory.fill_from_vivino"),
+                })}</small
               >`
             : nothing}
         </label>
 
         <label class="inv-filter-field">
-          <span>Country</span>
+          <span>${t("inventory.filter_country")}</span>
           <select
             @change=${(e: Event) => {
               this._countryFilter = (e.target as HTMLSelectElement).value;
               this._savePrefs();
             }}
           >
-            <option value="all" ?selected=${this._countryFilter === "all"}>Any</option>
+            <option value="all" ?selected=${this._countryFilter === "all"}>${t("inventory.any")}</option>
             ${countryOptions.map(
               (c) => html`<option value=${c} ?selected=${this._countryFilter === c}>${c}</option>`
             )}
@@ -1809,14 +1851,14 @@ export class InventoryDialog extends LitElement {
         </label>
 
         <label class="inv-filter-field">
-          <span>Grape</span>
+          <span>${t("common.grape_short")}</span>
           <select
             @change=${(e: Event) => {
               this._grapeFilter = (e.target as HTMLSelectElement).value;
               this._savePrefs();
             }}
           >
-            <option value="all" ?selected=${this._grapeFilter === "all"}>Any</option>
+            <option value="all" ?selected=${this._grapeFilter === "all"}>${t("inventory.any")}</option>
             ${grapeOptions.map(
               (g) => html`<option value=${g} ?selected=${this._grapeFilter === g}>${g}</option>`
             )}
@@ -1824,14 +1866,14 @@ export class InventoryDialog extends LitElement {
         </label>
 
         <label class="inv-filter-field">
-          <span>Cabinet</span>
+          <span>${t("inventory.filter_cabinet")}</span>
           <select
             @change=${(e: Event) => {
               this._cabinetFilter = (e.target as HTMLSelectElement).value;
               this._savePrefs();
             }}
           >
-            <option value="all" ?selected=${this._cabinetFilter === "all"}>Any</option>
+            <option value="all" ?selected=${this._cabinetFilter === "all"}>${t("inventory.any")}</option>
             ${this.cabinets.map(
               (c) =>
                 html`<option value=${c.id} ?selected=${this._cabinetFilter === c.id}>
@@ -1839,13 +1881,13 @@ export class InventoryDialog extends LitElement {
                 </option>`
             )}
             <option value="unassigned" ?selected=${this._cabinetFilter === "unassigned"}>
-              Unassigned
+              ${t("location.unassigned")}
             </option>
           </select>
         </label>
 
         <label class="inv-filter-field">
-          <span>Min rating</span>
+          <span>${t("inventory.filter_min_rating")}</span>
           <select
             @change=${(e: Event) => {
               this._minRating = Number((e.target as HTMLSelectElement).value);
@@ -1855,33 +1897,33 @@ export class InventoryDialog extends LitElement {
             ${[0, 3, 3.5, 4, 4.5].map(
               (r) =>
                 html`<option value=${r} ?selected=${this._minRating === r}>
-                  ${r === 0 ? "Any" : `★ ${r}+`}
+                  ${r === 0 ? t("inventory.any") : `★ ${r}+`}
                 </option>`
             )}
           </select>
         </label>
 
         <label class="inv-filter-field">
-          <span>Max price</span>
+          <span>${t("inventory.filter_max_price")}</span>
           <input
             type="number"
             min="0"
-            placeholder="Any"
+            placeholder=${t("inventory.any")}
             .value=${this._maxPrice === null ? "" : String(this._maxPrice)}
             @change=${(e: Event) => {
               this._maxPrice = this._numberOrNull(e);
               this._savePrefs();
             }}
           />
-          <small class="inv-filter-hint">Priced wines only.</small>
+          <small class="inv-filter-hint">${t("inventory.priced_only")}</small>
         </label>
 
         <label class="inv-filter-field">
-          <span>Vintage</span>
+          <span>${t("inventory.filter_vintage")}</span>
           <div class="inv-filter-range">
             <input
               type="number"
-              placeholder="From"
+              placeholder=${t("inventory.vintage_from")}
               .value=${this._vintageMin === null ? "" : String(this._vintageMin)}
               @change=${(e: Event) => {
                 this._vintageMin = this._numberOrNull(e);
@@ -1890,7 +1932,7 @@ export class InventoryDialog extends LitElement {
             />
             <input
               type="number"
-              placeholder="To"
+              placeholder=${t("inventory.vintage_to")}
               .value=${this._vintageMax === null ? "" : String(this._vintageMax)}
               @change=${(e: Event) => {
                 this._vintageMax = this._numberOrNull(e);
@@ -1935,15 +1977,15 @@ export class InventoryDialog extends LitElement {
                           ? "#c62828"
                           : "inherit"}"
                     >${wine.disposition === "D"
-                      ? "Drink"
+                      ? t("inventory.disposition_drink")
                       : wine.disposition === "H"
-                        ? "Hold"
+                        ? t("inventory.disposition_hold")
                         : wine.disposition === "P"
-                          ? "Past Peak"
+                          ? t("inventory.disposition_past_peak")
                           : ""}</span
                   >`
               : nothing}${drinkBy
-              ? html` · <span class="inv-drink-by">by ${drinkBy}</span>`
+              ? html` · <span class="inv-drink-by">${t("inventory.drink_by_year", { year: drinkBy })}</span>`
               : nothing}
           </div>
         </div>
@@ -1966,46 +2008,32 @@ export class InventoryDialog extends LitElement {
     const allStats = this._computeStats(narrowed ? filteredWines : this.wines);
     const missingPairings = this._winesWithoutPairings();
 
-    const sortOptions: { value: SortField; label: string }[] = [
-      { value: "name", label: "Name" },
-      { value: "winery", label: "Winery" },
-      { value: "vintage", label: "Vintage" },
-      { value: "type", label: "Type" },
-      { value: "rating", label: "Rating" },
-      { value: "user_rating", label: "My Rating" },
-      { value: "price", label: "Price" },
-      { value: "drink_by", label: "Drink By" },
-      { value: "urgency", label: "Urgency" },
-      { value: "purchase_date", label: "Purchase Date" },
-      { value: "added_at", label: "Date Added" },
-      { value: "cabinet", label: "Cabinet" },
+    const sortFields: SortField[] = [
+      "name",
+      "winery",
+      "vintage",
+      "type",
+      "rating",
+      "user_rating",
+      "price",
+      "drink_by",
+      "urgency",
+      "purchase_date",
+      "added_at",
+      "cabinet",
     ];
+    const sortOptions = sortFields.map((value) => ({ value, label: t(`inventory.sort.${value}`) }));
 
-    const presets: { id: Preset; label: string; hint: string }[] = [
-      { id: "all", label: "All", hint: "Every wine in the cellar" },
-      {
-        id: "drink_this_year",
-        label: "Drink this year",
-        hint: `Drink-by year ${new Date().getFullYear()} or earlier, or marked "Drink now" with no year. Excludes past peak.`,
-      },
-      { id: "past_peak", label: "Past peak", hint: 'Marked "Past peak" by the AI analysis' },
-      { id: "unrated", label: "Not rated", hint: "You have not given these a personal star rating" },
-      {
-        id: "incomplete",
-        label: "Missing data",
-        hint: "Missing at least one of: food pairings, description, drink window, label photo",
-      },
-      { id: "recent", label: "Added recently", hint: "Added to the cellar in the last 30 days" },
-    ];
+    const presetIds: Preset[] = ["all", "drink_this_year", "past_peak", "unrated", "incomplete", "recent"];
+    const presets = presetIds.map((id) => ({
+      id,
+      label: t(`inventory.preset.${id}`),
+      hint: t(`inventory.preset.${id}_hint`, { year: new Date().getFullYear() }),
+    }));
 
     const filters: { id: string; label: string }[] = [
-      { id: "all", label: "All" },
-      { id: "red", label: "Red" },
-      { id: "white", label: "White" },
-      { id: "rosé", label: "Rosé" },
-      { id: "sparkling", label: "Sparkling" },
-      { id: "dessert", label: "Dessert" },
-      { id: "spirit", label: "Spirit" },
+      { id: "all", label: t("common.all") },
+      ...WINE_TYPES.map((type) => ({ id: type, label: wineTypeLabel(type) })),
     ];
 
     const busy = this._importing || this._restoring || this._backingUp || this._serverBackingUp || this._serverRestoring;
@@ -2015,7 +2043,7 @@ export class InventoryDialog extends LitElement {
         <div class="dialog" style="max-width:800px;position:relative" @click=${(e: Event) => e.stopPropagation()}>
           <!-- Header -->
           <div class="inv-header">
-            <span class="inv-header-title">📦 Inventory</span>
+            <span class="inv-header-title">📦 ${t("inventory.title")}</span>
             <button class="inv-close" @click=${this._close}>✕</button>
           </div>
 
@@ -2024,27 +2052,36 @@ export class InventoryDialog extends LitElement {
             <button
               class="${this._viewMode === "inventory" ? "active" : ""}"
               @click=${() => { this._viewMode = "inventory"; }}
-            >Inventory</button>
+            >${t("inventory.tab_inventory")}</button>
             <button
               class="${this._viewMode === "history" ? "active" : ""}"
               @click=${() => this._switchToHistory()}
-            >History</button>
+            >${t("inventory.tab_history")}</button>
           </div>
 
           ${this._viewMode === "history" ? this._renderHistory() : html`
           <!-- Summary Stats -->
           <div class="inv-stats">
             <div class="stat">
-              <span class="stat-value">${allStats.count}</span>
-              ${narrowed ? `of ${this.wines.length} bottles` : "bottles"}
+              ${narrowed
+                ? withValue(
+                    tn("inventory.stat_bottles_of", this.wines.length, { shown: MARK }),
+                    html`<span class="stat-value">${allStats.count}</span>`
+                  )
+                : withValue(
+                    tn("inventory.stat_bottles", allStats.count, { count: MARK }),
+                    html`<span class="stat-value">${allStats.count}</span>`
+                  )}
             </div>
             ${allStats.totalValue
               ? html`
                   <div class="stat">
-                    <span class="stat-value"
-                      >${this.currency} ${allStats.totalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span
-                    >
-                    est. value
+                    ${withValue(
+                      t("inventory.stat_value", { value: MARK }),
+                      html`<span class="stat-value"
+                        >${this.currency} ${allStats.totalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span
+                      >`
+                    )}
                   </div>
                 `
               : nothing}
@@ -2056,7 +2093,7 @@ export class InventoryDialog extends LitElement {
                     style="background:${WINE_TYPE_COLORS[type as WineType] || "#999"}"
                   ></span>
                   <span class="stat-value">${count}</span>
-                  ${wineTypeLabel(type)}
+                  ${type === "unknown" ? t("common.unknown") : wineTypeLabel(type)}
                 </div>
               `
             )}
@@ -2068,7 +2105,7 @@ export class InventoryDialog extends LitElement {
               <span class="inv-search-icon">🔍</span>
               <input
                 type="text"
-                placeholder="Search wines..."
+                placeholder=${t("inventory.search_placeholder")}
                 .value=${this._searchQuery}
                 @input=${(e: InputEvent) => {
                   this._searchQuery = (e.target as HTMLInputElement).value;
@@ -2095,7 +2132,7 @@ export class InventoryDialog extends LitElement {
                   this._sortDir = this._sortDir === "asc" ? "desc" : "asc";
                   this._savePrefs();
                 }}
-                title="${this._sortDir === "asc" ? "Ascending" : "Descending"}"
+                title="${this._sortDir === "asc" ? t("inventory.sort_ascending") : t("inventory.sort_descending")}"
               >
                 ${this._sortDir === "asc" ? "↑" : "↓"}
               </button>
@@ -2104,9 +2141,9 @@ export class InventoryDialog extends LitElement {
                 @click=${() => {
                   this._showFilters = !this._showFilters;
                 }}
-                title="More filters"
+                title=${t("inventory.more_filters")}
               >
-                ⚙︎ Filters${activeFilters
+                ⚙︎ ${t("inventory.filters")}${activeFilters
                   ? html`<span class="inv-filter-badge">${activeFilters}</span>`
                   : nothing}
               </button>
@@ -2154,12 +2191,14 @@ export class InventoryDialog extends LitElement {
             ? html`
                 <div class="inv-active-filters">
                   <span
-                    >${filteredWines.length} of ${this.wines.length} wines shown${activeFilters
-                      ? ` · ${activeFilters} filter${activeFilters > 1 ? "s" : ""} active`
+                    >${tn("inventory.shown_of_total", this.wines.length, {
+                      shown: filteredWines.length,
+                    })}${activeFilters
+                      ? ` · ${tn("inventory.filters_active", activeFilters)}`
                       : ""}</span
                   >
                   <button class="inv-clear-filters" @click=${this._clearFilters}>
-                    Clear all
+                    ${t("inventory.clear_all")}
                   </button>
                 </div>
               `
@@ -2170,7 +2209,7 @@ export class InventoryDialog extends LitElement {
           <!-- Wine List -->
           <div class="inv-list">
             ${filteredWines.length === 0
-              ? html`<div class="inv-empty">No wines match your search</div>`
+              ? html`<div class="inv-empty">${t("inventory.no_match")}</div>`
               : filteredWines.map((w) => this._renderWineItem(w))}
           </div>
 
@@ -2178,8 +2217,8 @@ export class InventoryDialog extends LitElement {
           <div class="inv-footer">
             <span class="inv-count">
               ${filteredWines.length === this.wines.length
-                ? `${filteredWines.length} wines`
-                : `${filteredWines.length} of ${this.wines.length} wines`}
+                ? tn("common.wines", filteredWines.length)
+                : tn("inventory.shown_of_total_short", this.wines.length, { shown: filteredWines.length })}
             </span>
             ${this._statusMsg
               ? html`<div class="inv-status">${this._statusMsg}</div>`
@@ -2189,49 +2228,49 @@ export class InventoryDialog extends LitElement {
                 class="inv-btn"
                 @click=${this._serverBackupSave}
                 ?disabled=${busy}
-                title="Save timestamped backup to HA server"
+                title=${t("inventory.server_backup_title")}
               >
-                ${this._serverBackupLabel || "Server Backup"}
+                ${this._serverBackupLabel || t("inventory.server_backup")}
               </button>
               <button
                 class="inv-btn"
                 @click=${this._serverBackupShowRestore}
                 ?disabled=${busy}
-                title="Restore from a server backup"
+                title=${t("inventory.server_restore_title")}
               >
-                ${this._serverRestoring ? "Restoring…" : "Server Restore"}
+                ${this._serverRestoring ? t("inventory.restoring") : t("inventory.server_restore")}
               </button>
               <button
                 class="inv-btn"
                 @click=${this._backupJSON}
                 ?disabled=${busy}
-                title="Download full cellar backup as JSON"
+                title=${t("inventory.download_title")}
               >
-                ${this._backingUp ? "Saving…" : "Download"}
+                ${this._backingUp ? t("common.saving") : t("inventory.download")}
               </button>
               <button
                 class="inv-btn"
                 @click=${this._triggerRestore}
                 ?disabled=${busy}
-                title="Restore cellar from a JSON backup file"
+                title=${t("inventory.upload_title")}
               >
-                ${this._restoring ? "Restoring…" : "Upload"}
+                ${this._restoring ? t("inventory.restoring") : t("inventory.upload")}
               </button>
               <button
                 class="inv-btn"
                 @click=${this._triggerImportCSV}
                 ?disabled=${busy}
-                title="Import wines from a CSV or TSV file — a Cork Dork export, a CellarTracker export, or any spreadsheet with a Name column"
+                title=${t("inventory.import_csv_title")}
               >
-                ${this._importing ? "Importing…" : "Import CSV"}
+                ${this._importing ? t("inventory.importing") : t("inventory.import_csv")}
               </button>
               <button
                 class="inv-btn"
                 @click=${this._exportCSV}
                 ?disabled=${busy}
-                title="Export wines as CSV"
+                title=${t("inventory.export_csv_title")}
               >
-                Export CSV
+                ${t("inventory.export_csv")}
               </button>
             </div>
           </div>
@@ -2259,29 +2298,33 @@ export class InventoryDialog extends LitElement {
             ? html`
                 <div class="inv-confirm-overlay" @click=${() => (this._showServerRestore = false)}>
                   <div class="inv-confirm-box" style="max-width:420px" @click=${(e: Event) => e.stopPropagation()}>
-                    <h3>Server Backups</h3>
+                    <h3>${t("inventory.server_backups_title")}</h3>
                     <label class="inv-keep-row">
-                      <span>Keep the last</span>
+                      <span>${t("inventory.keep_last")}</span>
                       <select
                         @change=${(e: Event) =>
                           this._setBackupKeep(Number((e.target as HTMLSelectElement).value))}
                       >
                         ${this._backupKeepChoices.map(
                           (n) => html`<option value=${n} ?selected=${this._backupKeep === n}>
-                            ${n === 0 ? "All (never delete)" : `${n} backups`}
+                            ${n === 0 ? t("inventory.keep_all_option") : tn("inventory.keep_n_option", n)}
                           </option>`
                         )}
                       </select>
                     </label>
                     ${this._serverBackups.length === 0
-                      ? html`<p>No server backups found. Use "Server Backup" to create one.</p>`
+                      ? html`<p>${t("inventory.no_server_backups", { button: t("inventory.server_backup") })}</p>`
                       : html`
                         <p>
-                          Select a backup to restore — this will <strong>replace</strong> all
-                          current data. ${this._serverBackups.length} stored,
-                          ${this._formatBytes(
-                            this._serverBackups.reduce((t: number, b: any) => t + (b.size || 0), 0)
-                          )} on disk.
+                          ${withValue(
+                            t("inventory.server_restore_intro", { replace: MARK }),
+                            html`<strong>${t("inventory.replace_word")}</strong>`
+                          )}
+                          ${tn("inventory.backups_stored", this._serverBackups.length, {
+                            size: this._formatBytes(
+                              this._serverBackups.reduce((sum: number, b: any) => sum + (b.size || 0), 0)
+                            ),
+                          })}
                         </p>
                         <div class="inv-backup-list">
                           ${this._serverBackups.map(
@@ -2294,13 +2337,13 @@ export class InventoryDialog extends LitElement {
                                   <div>${b.timestamp ? new Date(b.timestamp).toLocaleString() : b.filename}</div>
                                   <div class="inv-backup-meta">
                                     ${b.error
-                                      ? "unreadable file"
-                                      : `${b.wines} wines, ${b.cabinets} racks · ${this._formatBytes(b.size || 0)}`}
+                                      ? t("inventory.unreadable_file")
+                                      : `${this._contents(b.wines, b.cabinets)} · ${this._formatBytes(b.size || 0)}`}
                                   </div>
                                 </button>
                                 <button
                                   class="inv-backup-del"
-                                  title="Delete this backup"
+                                  title=${t("inventory.delete_backup_title")}
                                   @click=${() => this._serverBackupDelete(b.filename)}
                                 >
                                   🗑
@@ -2312,7 +2355,7 @@ export class InventoryDialog extends LitElement {
                       `}
                     <div class="inv-confirm-btns">
                       <button class="inv-confirm-cancel" @click=${() => (this._showServerRestore = false)}>
-                        Close
+                        ${t("common.close")}
                       </button>
                     </div>
                   </div>
@@ -2327,33 +2370,26 @@ export class InventoryDialog extends LitElement {
             ? html`
                 <div class="inv-confirm-overlay" @click=${() => (this._confirmImport = false)}>
                   <div class="inv-confirm-box" @click=${(e: Event) => e.stopPropagation()}>
-                    <h3>📄 Update existing wines?</h3>
-                    <p>
-                      This CSV looks like an edited export — some rows carry the ID of a
-                      wine already in your cellar.
-                    </p>
+                    <h3>📄 ${t("inventory.update_existing_title")}</h3>
+                    <p>${t("inventory.update_existing_body")}</p>
                     <div class="inv-confirm-stats">
-                      <strong>${this._importMatches}</strong> row${this._importMatches > 1 ? "s" : ""}
-                      match existing wines ·
-                      <strong>${this._pendingImport.length - this._importMatches}</strong> new
+                      ${this._boldCount("inventory.import_matches", this._importMatches)} ·
+                      ${this._boldCount("inventory.import_new", this._pendingImport.length - this._importMatches)}
                       <br />
-                      <small>
-                        Updating only touches the columns present in the file; blank cells
-                        leave the stored value alone.
-                      </small>
+                      <small>${t("inventory.update_only_columns")}</small>
                     </div>
                     <div class="inv-confirm-btns">
                       <button
                         class="inv-confirm-cancel"
                         @click=${() => this._runImport(this._pendingImport!, "add")}
                       >
-                        Add all as new
+                        ${t("inventory.add_all_new")}
                       </button>
                       <button
                         class="inv-confirm-go"
                         @click=${() => this._runImport(this._pendingImport!, "update")}
                       >
-                        Update ${this._importMatches} wine${this._importMatches > 1 ? "s" : ""}
+                        ${tn("inventory.update_n", this._importMatches)}
                       </button>
                     </div>
                   </div>
@@ -2366,26 +2402,30 @@ export class InventoryDialog extends LitElement {
             ? html`
                 <div class="inv-confirm-overlay" @click=${() => (this._confirmRestore = false)}>
                   <div class="inv-confirm-box" @click=${(e: Event) => e.stopPropagation()}>
-                    <h3>🔄 Restore Backup?</h3>
+                    <h3>🔄 ${t("inventory.restore_title")}</h3>
                     <p>
-                      This will <strong>replace</strong> all your current cellar data with the backup.
-                      This action cannot be undone.
+                      ${withValue(
+                        t("inventory.restore_body", { replace: MARK }),
+                        html`<strong>${t("inventory.replace_word")}</strong>`
+                      )}
                     </p>
                     <div class="inv-confirm-stats">
-                      Backup contains:<br />
-                      <strong>${this._restoreData.wines?.length || 0}</strong> wines ·
-                      <strong>${this._restoreData.cabinets?.length || 0}</strong> racks ·
-                      <strong>${this._restoreData.buy_list?.length || 0}</strong> buy list items
+                      ${t("inventory.backup_contains")}<br />
+                      ${this._boldCount("common.wines", this._restoreData.wines?.length || 0)} ·
+                      ${this._boldCount("inventory.racks", this._restoreData.cabinets?.length || 0)} ·
+                      ${this._boldCount("inventory.buy_list_items", this._restoreData.buy_list?.length || 0)}
                       ${this._restoreData.timestamp
-                        ? html`<br /><small>Created: ${new Date(this._restoreData.timestamp).toLocaleString()}</small>`
+                        ? html`<br /><small>${t("inventory.created", {
+                            date: new Date(this._restoreData.timestamp).toLocaleString(),
+                          })}</small>`
                         : nothing}
                     </div>
                     <div class="inv-confirm-btns">
                       <button class="inv-confirm-cancel" @click=${() => (this._confirmRestore = false)}>
-                        Cancel
+                        ${t("common.cancel")}
                       </button>
                       <button class="inv-confirm-go" @click=${this._executeRestore}>
-                        Restore Now
+                        ${t("inventory.restore_now")}
                       </button>
                     </div>
                   </div>

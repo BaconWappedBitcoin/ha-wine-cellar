@@ -55,5 +55,135 @@
         "sync": "Synchronize (two-way — pushes your changes back to Vivino)"
       }
     }
+  },
+  "services": {
+    "add_wine": {
+      "name": "Add Wine",
+      "description": "Add a wine bottle to the cellar",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Wine name"
+        },
+        "winery": {
+          "name": "Winery",
+          "description": "Winery name"
+        },
+        "type": {
+          "name": "Type",
+          "description": "Wine type"
+        },
+        "vintage": {
+          "name": "Vintage",
+          "description": "Vintage year"
+        },
+        "cabinet_id": {
+          "name": "Cabinet",
+          "description": "Cabinet ID to place the wine in"
+        },
+        "row": {
+          "name": "Row",
+          "description": "Row position in cabinet (0-indexed)"
+        },
+        "col": {
+          "name": "Column",
+          "description": "Column position in cabinet (0-indexed)"
+        },
+        "barcode": {
+          "name": "Barcode",
+          "description": "Wine barcode"
+        }
+      }
+    },
+    "remove_wine": {
+      "name": "Remove Wine",
+      "description": "Remove a wine bottle from the cellar. It is archived to the history and can be restored from there. Fails if no wine has that ID. Returns the removal (wine_id, reason, removed_at) when called with a response variable.",
+      "fields": {
+        "wine_id": {
+          "name": "Wine ID",
+          "description": "The unique ID of the wine to remove"
+        },
+        "reason": {
+          "name": "Reason",
+          "description": "Why the bottle left the cellar"
+        },
+        "removed_at": {
+          "name": "Removed at",
+          "description": "When the bottle was removed, if not now (for example a bottle drunk yesterday). A time without a time zone is taken as Home Assistant's local time."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Free-text note kept on the history entry"
+        }
+      }
+    },
+    "move_wine": {
+      "name": "Move Wine",
+      "description": "Move a wine bottle to a rack slot (cabinet_id + row + col), a bin (cabinet_id + zone), the next free slot (next_free), or to Unassigned (empty cabinet_id). Fails if the wine does not exist, the slot is not on the rack, or another bottle is already in it. Returns the moved wine when called with a response variable.",
+      "fields": {
+        "wine_id": {
+          "name": "Wine ID",
+          "description": "The unique ID of the wine to move"
+        },
+        "cabinet_id": {
+          "name": "Cabinet",
+          "description": "Target cabinet ID; leave empty to unassign the bottle"
+        },
+        "row": {
+          "name": "Row",
+          "description": "Target row position (0-indexed); for rack slots"
+        },
+        "col": {
+          "name": "Column",
+          "description": "Target column position (0-indexed); for rack slots"
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "Target bin, as \"storage-<row>\" where row is the rack row the bin replaces. Leave empty for a rack slot."
+        },
+        "depth": {
+          "name": "Depth",
+          "description": "Position front to back within a slot (0 = front), or the bottle's position inside a bin."
+        },
+        "next_free": {
+          "name": "Next free slot",
+          "description": "Pick the slot automatically: the first free place in the given bin (zone), or in the cabinet's rack starting from row/col when given (otherwise from slot 1), front to back and then on to the next slot. Fails if there is no room. Leave depth out when using this."
+        }
+      }
+    },
+    "get_wines": {
+      "name": "Get Wines",
+      "description": "Return the bottles in the cellar as a response (one record per bottle). Call with a response variable.",
+      "fields": {
+        "cabinet_id": {
+          "name": "Cabinet",
+          "description": "Only return bottles in this cabinet. An empty value returns the unassigned bottles; leave the field out for all bottles."
+        }
+      }
+    },
+    "get_cabinets": {
+      "name": "Get Cabinets",
+      "description": "Return every cabinet (rack) with its layout, capacity and current bottle count, plus the number of unassigned bottles. Call with a response variable."
+    },
+    "scan_barcode": {
+      "name": "Scan Barcode",
+      "description": "Look up wine info from a barcode and fire an event with results",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "The barcode to look up"
+        }
+      }
+    },
+    "sync_vivino": {
+      "name": "Sync Vivino",
+      "description": "Import your Vivino cellar and wishlist into Cork Dork. New cellar bottles are added as unassigned wines and wishlist wines go to the buy list. Requires Vivino credentials in the integration options.",
+      "fields": {
+        "target": {
+          "name": "Target",
+          "description": "What to sync from your Vivino account. \"cellar\" is the Vivino Premium Wine Cellar; \"my_wines\" imports your rated/scanned wines that have a bottle count greater than zero (rated wines without bottles are skipped); \"wishlist\" goes to the buy list. \"all\" syncs everything available."
+        }
+      }
+    }
   }
 }

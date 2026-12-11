@@ -1,6 +1,8 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { sharedStyles } from "../styles";
+import { WINE_TYPES, wineTypeLabel } from "../models";
+import { t } from "../i18n/index";
 
 @customElement("wine-search-bar")
 export class WineSearchBar extends LitElement {
@@ -175,13 +177,8 @@ export class WineSearchBar extends LitElement {
 
   render() {
     const filters = [
-      { id: "all", label: "All" },
-      { id: "red", label: "Red" },
-      { id: "white", label: "White" },
-      { id: "rosé", label: "Rosé" },
-      { id: "sparkling", label: "Sparkling" },
-      { id: "dessert", label: "Dessert" },
-      { id: "spirit", label: "Spirit" },
+      { id: "all", label: t("common.all") },
+      ...WINE_TYPES.map((type) => ({ id: type as string, label: wineTypeLabel(type) })),
     ];
 
     return html`
@@ -190,7 +187,7 @@ export class WineSearchBar extends LitElement {
           <span class="search-icon">🔍</span>
           <input
             type="search"
-            placeholder="Search wines..."
+            placeholder=${t("search.placeholder")}
             enterkeyhint="search"
             autocomplete="off"
             autocorrect="off"
@@ -201,7 +198,7 @@ export class WineSearchBar extends LitElement {
           />
           ${this.value
             ? html`
-                <button class="search-clear" title="Clear search" aria-label="Clear search" @click=${this._clear}>
+                <button class="search-clear" title=${t("search.clear")} aria-label=${t("search.clear")} @click=${this._clear}>
                   ✕
                 </button>
               `

@@ -1,3 +1,5 @@
+import { t } from "../i18n/index";
+
 // Shared camera diagnostics.
 //
 // Both camera components used to decide what went wrong by substring-matching
@@ -16,13 +18,10 @@
 // own camera, which needs no secure context.
 export function cameraBlockedReason(): string {
   if (typeof window !== "undefined" && !window.isSecureContext) {
-    return (
-      "The live camera needs a secure connection. Home Assistant is being served over " +
-      "http://, and browsers only allow camera access over https:// (or on localhost)."
-    );
+    return t("scanner.camera_needs_https");
   }
   if (!navigator.mediaDevices?.getUserMedia) {
-    return "This browser does not offer live camera access.";
+    return t("scanner.camera_unsupported");
   }
   return "";
 }
@@ -32,14 +31,16 @@ export function describeCameraError(err: any): string {
   switch (err?.name) {
     case "NotAllowedError":
     case "SecurityError":
-      return "Camera access was denied. Allow it for this site in your browser settings.";
+      return t("scanner.camera_denied");
     case "NotFoundError":
     case "OverconstrainedError":
-      return "No camera found on this device.";
+      return t("scanner.camera_not_found");
     case "NotReadableError":
     case "AbortError":
-      return "The camera is busy or unavailable — another app may be using it.";
+      return t("scanner.camera_busy");
     default:
-      return `Could not access the camera${err?.name ? ` (${err.name})` : ""}.`;
+      return err?.name
+        ? t("scanner.camera_failed_named", { name: err.name })
+        : t("scanner.camera_failed");
   }
 }
