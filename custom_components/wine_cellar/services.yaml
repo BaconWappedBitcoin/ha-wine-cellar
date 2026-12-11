@@ -139,7 +139,7 @@ move_wine:
     zone:
       name: Zone
       description: >-
-        Target bin, as "storage-<row>" where row is the rack row the bin
+        Target bin, as "storage-N" where N is the rack row the bin
         replaces. Leave empty for a rack slot.
       selector:
         text:

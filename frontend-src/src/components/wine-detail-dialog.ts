@@ -1,8 +1,9 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { Wine, Cabinet, TastingNotes, WINE_TYPE_LABELS, WINE_TYPE_COLORS, WineType, REMOVAL_REASONS, getWineLocation, grapeFieldLabel } from "../models";
+import { Wine, Cabinet, TastingNotes, WINE_TYPES, wineTypeLabel, WINE_TYPE_COLORS, WineType, removalReasons, getWineLocation, grapeFieldLabel } from "../models";
 import { sharedStyles } from "../styles";
 import { resizeImageForStorage } from "../utils/image";
+import { t, tn } from "../i18n/index";
 import "./star-rating";
 import "./label-camera";
 
@@ -876,7 +877,7 @@ export class WineDetailDialog extends LitElement {
   private _onDeletePhoto() {
     const field = this._photoSide === "back" ? "back_image_url" : "image_url";
     if (!this.wine?.[field]) return;
-    if (!window.confirm(this._photoSide === "back" ? "Delete this bottle's back label photo?" : "Delete this bottle's photo?")) return;
+    if (!window.confirm(this._photoSide === "back" ? t("detail.delete_back_photo_confirm") : t("detail.delete_photo_confirm"))) return;
     this._updatePhoto("", field);
   }
 
@@ -937,11 +938,13 @@ export class WineDetailDialog extends LitElement {
   // having tried at all.
   private _renderSourceDates(updatedAt: string | null, checkedAt: string | null) {
     if (!updatedAt) {
-      return html`nothing found · checked ${this._formatUpdatedAt(checkedAt)}`;
+      return t("detail.source_nothing_found", { checked: this._formatUpdatedAt(checkedAt) });
     }
     if (checkedAt && checkedAt > updatedAt) {
-      return html`${this._formatUpdatedAt(updatedAt)} · rechecked
-        ${this._formatUpdatedAt(checkedAt)}, nothing new`;
+      return t("detail.source_rechecked", {
+        updated: this._formatUpdatedAt(updatedAt),
+        checked: this._formatUpdatedAt(checkedAt),
+      });
     }
     return html`${this._formatUpdatedAt(updatedAt)}`;
   }
@@ -961,19 +964,19 @@ export class WineDetailDialog extends LitElement {
     return html`
       <div class="edit-form">
         <div class="form-group">
-          <label>Wine Name</label>
+          <label>${t("detail.field.wine_name")}</label>
           <input type="text" .value=${d.name}
             @input=${(e: Event) => this._updateEditField("name", (e.target as HTMLInputElement).value)} />
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Winery</label>
+            <label>${t("detail.field.winery")}</label>
             <input type="text" .value=${d.winery}
               @input=${(e: Event) => this._updateEditField("winery", (e.target as HTMLInputElement).value)} />
           </div>
           <div class="form-group">
-            <label>Vintage</label>
+            <label>${t("detail.field.vintage")}</label>
             <input type="number" .value=${d.vintage?.toString() || ""}
               @input=${(e: Event) => this._updateEditField("vintage", (e.target as HTMLInputElement).value)} />
           </div>
@@ -981,16 +984,16 @@ export class WineDetailDialog extends LitElement {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Type</label>
+            <label>${t("detail.field.type")}</label>
             <select .value=${d.type}
               @change=${(e: Event) => this._updateEditField("type", (e.target as HTMLSelectElement).value)}>
-              ${(Object.entries(WINE_TYPE_LABELS) as [WineType, string][]).map(
+              ${WINE_TYPES.map((type) => [type, wineTypeLabel(type)] as [WineType, string]).map(
                 ([value, label]) => html`<option value=${value} ?selected=${d.type === value}>${label}</option>`
               )}
             </select>
           </div>
           <div class="form-group">
-            <label>Purchase Price</label>
+            <label>${t("detail.field.purchase_price")}</label>
             <input type="number" step="0.01" .value=${d.price?.toString() || ""}
               @input=${(e: Event) => this._updateEditField("price", (e.target as HTMLInputElement).value)} />
           </div>
@@ -998,12 +1001,12 @@ export class WineDetailDialog extends LitElement {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Current Value</label>
+            <label>${t("detail.field.current_value")}</label>
             <input type="number" step="0.01" .value=${d.retail_price?.toString() || ""}
               @input=${(e: Event) => this._updateEditField("retail_price", (e.target as HTMLInputElement).value)} />
           </div>
           <div class="form-group">
-            <label>Region</label>
+            <label>${t("detail.field.region")}</label>
             <input type="text" .value=${d.region}
               @input=${(e: Event) => this._updateEditField("region", (e.target as HTMLInputElement).value)} />
           </div>
@@ -1011,7 +1014,7 @@ export class WineDetailDialog extends LitElement {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Country</label>
+            <label>${t("detail.field.country")}</label>
             <input type="text" .value=${d.country}
               @input=${(e: Event) => this._updateEditField("country", (e.target as HTMLInputElement).value)} />
           </div>
@@ -1021,36 +1024,36 @@ export class WineDetailDialog extends LitElement {
               @input=${(e: Event) => this._updateEditField("grape_variety", (e.target as HTMLInputElement).value)} />
           </div>
           <div class="form-group">
-            <label>Alcohol</label>
-            <input type="text" .value=${d.alcohol} placeholder="e.g. 13.5%"
+            <label>${t("detail.field.alcohol")}</label>
+            <input type="text" .value=${d.alcohol} placeholder=${t("detail.field.alcohol_placeholder")}
               @input=${(e: Event) => this._updateEditField("alcohol", (e.target as HTMLInputElement).value)} />
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Purchase Date</label>
+            <label>${t("detail.field.purchase_date")}</label>
             <input type="date" .value=${d.purchase_date}
               @input=${(e: Event) => this._updateEditField("purchase_date", (e.target as HTMLInputElement).value)} />
           </div>
           <div class="form-group">
-            <label>Drink By</label>
-            <input type="text" placeholder="e.g. 2030" .value=${d.drink_by}
+            <label>${t("detail.field.drink_by")}</label>
+            <input type="text" placeholder=${t("detail.field.drink_by_placeholder")} .value=${d.drink_by}
               @input=${(e: Event) => this._updateEditField("drink_by", (e.target as HTMLInputElement).value)} />
           </div>
         </div>
 
         <div class="form-group">
-          <label>Notes</label>
+          <label>${t("detail.field.notes")}</label>
           <textarea .value=${d.notes}
             @input=${(e: Event) => this._updateEditField("notes", (e.target as HTMLTextAreaElement).value)}></textarea>
         </div>
       </div>
 
       <div class="edit-actions">
-        <button class="btn btn-outline" @click=${this._cancelEditingFields}>Cancel</button>
+        <button class="btn btn-outline" @click=${this._cancelEditingFields}>${t("common.cancel")}</button>
         <button class="btn btn-primary" ?disabled=${this._saving} @click=${this._saveFields}>
-          ${this._saving ? "Saving..." : "Save"}
+          ${this._saving ? t("common.saving") : t("common.save")}
         </button>
       </div>
     `;
@@ -1061,7 +1064,7 @@ export class WineDetailDialog extends LitElement {
 
     const wine = this.wine;
     const typeColor = WINE_TYPE_COLORS[wine.type as WineType] || WINE_TYPE_COLORS.red;
-    const typeLabel = WINE_TYPE_LABELS[wine.type as WineType] || wine.type;
+    const typeLabel = wineTypeLabel(wine.type);
     const showingBack = this._photoSide === "back";
     const currentImageUrl = showingBack ? wine.back_image_url : wine.image_url;
 
@@ -1070,9 +1073,9 @@ export class WineDetailDialog extends LitElement {
         <div class="dialog" style="position:relative" @click=${(e: Event) => e.stopPropagation()}>
           <div class="dialog-top-bar">
             ${this.mode !== "winelist"
-              ? html`<button class="icon-btn" title="Edit" @click=${this._startEditingFields}>✏️</button>`
+              ? html`<button class="icon-btn" title=${t("common.edit")} @click=${this._startEditingFields}>✏️</button>`
               : nothing}
-            <button class="icon-btn close-btn" title="Close" @click=${this._close}>✕</button>
+            <button class="icon-btn close-btn" title=${t("common.close")} @click=${this._close}>✕</button>
           </div>
           <div class="wine-header">
             <div class="wine-image-col">
@@ -1082,22 +1085,22 @@ export class WineDetailDialog extends LitElement {
                 @pointerup=${this._onImageSwipeEnd}
               >
                 ${currentImageUrl
-                  ? html`<img class="wine-image" src="${currentImageUrl}" alt="${wine.name}${showingBack ? " (back label)" : ""}" />`
+                  ? html`<img class="wine-image" src="${currentImageUrl}" alt=${showingBack ? t("detail.image_alt_back", { name: wine.name }) : wine.name} />`
                   : html`
                       <div class="wine-image-placeholder" style="background: ${typeColor}">
                         🍷
                       </div>
                     `}
-                ${showingBack ? html`<div class="photo-side-badge">Back label</div>` : nothing}
+                ${showingBack ? html`<div class="photo-side-badge">${t("detail.back_label")}</div>` : nothing}
                 <div class="photo-dots">
                   <span
                     class="photo-dot ${this._photoSide === "front" ? "active" : ""}"
-                    title="Front label"
+                    title=${t("detail.front_label")}
                     @click=${() => (this._photoSide = "front")}
                   ></span>
                   <span
                     class="photo-dot ${showingBack ? "active" : ""}"
-                    title="Back label"
+                    title=${t("detail.back_label")}
                     @click=${() => (this._photoSide = "back")}
                   ></span>
                 </div>
@@ -1106,14 +1109,14 @@ export class WineDetailDialog extends LitElement {
                       <div class="photo-actions">
                         <button
                           class="photo-action-btn"
-                          title="Replace ${showingBack ? "back label " : ""}photo"
+                          title=${showingBack ? t("detail.replace_back_photo") : t("detail.replace_photo")}
                           ?disabled=${this._photoBusy}
                           @click=${() => (this._showPhotoCamera = true)}
                         >📷</button>
                         ${currentImageUrl
                           ? html`<button
                               class="photo-action-btn"
-                              title="Delete ${showingBack ? "back label " : ""}photo"
+                              title=${showingBack ? t("detail.delete_back_photo") : t("detail.delete_photo")}
                               ?disabled=${this._photoBusy}
                               @click=${this._onDeletePhoto}
                             >🗑️</button>`
@@ -1124,7 +1127,7 @@ export class WineDetailDialog extends LitElement {
               </div>
               ${this.mode === "cellar"
                 ? html`
-                    <div class="wine-location" title="Tap to locate" @click=${this._onLocate}>
+                    <div class="wine-location" title=${t("detail.tap_to_locate")} @click=${this._onLocate}>
                       📍 ${getWineLocation(wine, this.cabinets).text}
                     </div>
                   `
@@ -1143,9 +1146,9 @@ export class WineDetailDialog extends LitElement {
                       wine.disposition === "H" ? "#1565c0" :
                       wine.disposition === "P" ? "#c62828" : "#666"
                     }">${
-                      wine.disposition === "D" ? "Drink Now" :
-                      wine.disposition === "H" ? "Hold" :
-                      wine.disposition === "P" ? "Past Peak" : wine.disposition
+                      wine.disposition === "D" ? t("detail.disposition.drink_now") :
+                      wine.disposition === "H" ? t("detail.disposition.hold") :
+                      wine.disposition === "P" ? t("detail.disposition.past_peak") : wine.disposition
                     }</span>`
                   : nothing}
               </div>
@@ -1155,7 +1158,9 @@ export class WineDetailDialog extends LitElement {
                       <span class="rating-star">★</span>
                       ${wine.rating.toFixed(1)}
                       <span style="font-size:0.8em;color:var(--wc-text-secondary)">
-                        Vivino${wine.ratings_count ? ` (${wine.ratings_count.toLocaleString()} ratings)` : ""}
+                        ${wine.ratings_count
+                          ? tn("detail.vivino_ratings", wine.ratings_count, { count: wine.ratings_count.toLocaleString() })
+                          : "Vivino"}
                       </span>
                     </div>
                   `
@@ -1163,7 +1168,7 @@ export class WineDetailDialog extends LitElement {
               ${this.mode !== "winelist"
                 ? html`
                     <div style="display:flex;align-items:center;gap:6px;margin-top:4px;font-size:0.9em">
-                      <span style="font-size:0.8em;color:var(--wc-text-secondary)">My Rating</span>
+                      <span style="font-size:0.8em;color:var(--wc-text-secondary)">${t("detail.my_rating")}</span>
                       <star-rating
                         .value=${this._userRating}
                         .readonly=${!this._editing}
@@ -1171,10 +1176,10 @@ export class WineDetailDialog extends LitElement {
                         @rating-change=${this._onRatingChange}
                       ></star-rating>
                       ${!this._editing && this._userRating === 0
-                        ? html`<span class="no-rating" style="font-size:0.8em">Not rated</span>`
+                        ? html`<span class="no-rating" style="font-size:0.8em">${t("detail.not_rated")}</span>`
                         : nothing}
                       <button class="edit-toggle" style="font-size:0.75em;padding:2px 6px" @click=${() => (this._editing = !this._editing)}>
-                        ${this._editing ? "Cancel" : "Edit"}
+                        ${this._editing ? t("common.cancel") : t("common.edit")}
                       </button>
                     </div>
                   `
@@ -1192,17 +1197,17 @@ export class WineDetailDialog extends LitElement {
                   ${this.hasGemini
                     ? html`<button class="btn btn-primary" style="background:#1565c0"
                         ?disabled=${this._analyzing} @click=${this._analyzeWithAI}>
-                        ${this._analyzing ? "..." : "🤖 AI Scan"}
+                        ${this._analyzing ? "..." : `🤖 ${t("detail.ai_scan")}`}
                       </button>`
                     : nothing}
                   ${this.mode === "cellar"
                     ? html`
-                        <button class="btn btn-primary" style="background:#546e7a" @click=${this._onCopy}>📋 Copy</button>
-                        <button class="btn btn-primary" style="background:#6d4c41" @click=${this._onMove}>↔ Move</button>
+                        <button class="btn btn-primary" style="background:#546e7a" @click=${this._onCopy}>📋 ${t("detail.copy")}</button>
+                        <button class="btn btn-primary" style="background:#6d4c41" @click=${this._onMove}>↔ ${t("detail.move")}</button>
                       `
                     : nothing}
                   <button class="btn btn-primary" style="background:#c62828"
-                    @click=${this._onRemove}>✕ Remove</button>
+                    @click=${this._onRemove}>✕ ${t("common.remove")}</button>
                 </div>
                 ${wine.vivino_checked_at || wine.ai_checked_at || wine.vivino_updated_at || wine.ai_updated_at
                   ? html`
@@ -1226,7 +1231,7 @@ export class WineDetailDialog extends LitElement {
                           ? " · "
                           : nothing}
                         ${wine.ai_checked_at || wine.ai_updated_at
-                          ? html`AI: ${this._renderSourceDates(wine.ai_updated_at, wine.ai_checked_at)}`
+                          ? html`${t("detail.source_ai")}: ${this._renderSourceDates(wine.ai_updated_at, wine.ai_checked_at)}`
                           : nothing}
                       </div>
                     `
@@ -1242,10 +1247,10 @@ export class WineDetailDialog extends LitElement {
                   ? html`
                       <div class="drink-by-banner ${wine.disposition === 'D' ? 'drink' : wine.disposition === 'H' ? 'hold' : wine.disposition === 'P' ? 'past' : ''}">
                         ${wine.disposition === "D"
-                          ? (wine.drink_window ? `Drink now \u2022 ${wine.drink_window}` : "Drink now")
+                          ? (wine.drink_window ? t("detail.banner.drink_now_window", { window: wine.drink_window }) : t("detail.banner.drink_now"))
                           : wine.disposition === "H"
-                            ? (wine.drink_window ? `Hold \u2022 drink ${wine.drink_window}` : wine.drink_by ? `Hold until ${wine.drink_by}` : "Hold")
-                            : (wine.drink_window ? `Past peak \u2022 was ${wine.drink_window}` : "Past peak")}
+                            ? (wine.drink_window ? t("detail.banner.hold_window", { window: wine.drink_window }) : wine.drink_by ? t("detail.banner.hold_until", { date: wine.drink_by }) : t("detail.banner.hold"))
+                            : (wine.drink_window ? t("detail.banner.past_peak_window", { window: wine.drink_window }) : t("detail.banner.past_peak"))}
                       </div>
                     `
                   : nothing}
@@ -1288,43 +1293,43 @@ export class WineDetailDialog extends LitElement {
 
                 <!-- Drink window (shown when no disposition banner) -->
                 ${!(wine.disposition) && wine.drink_window
-                  ? html`<div class="drink-window">Drink window: ${wine.drink_window}</div>`
+                  ? html`<div class="drink-window">${t("detail.drink_window", { window: wine.drink_window })}</div>`
                   : nothing}
 
                 <div class="details-grid">
                   ${wine.vintage
-                    ? html`<div class="detail-item"><span class="detail-label">Vintage</span><span class="detail-value">${wine.vintage}</span></div>`
+                    ? html`<div class="detail-item"><span class="detail-label">${t("detail.field.vintage")}</span><span class="detail-value">${wine.vintage}</span></div>`
                     : nothing}
                   ${wine.region
-                    ? html`<div class="detail-item"><span class="detail-label">Region</span><span class="detail-value">${wine.region}</span></div>`
+                    ? html`<div class="detail-item"><span class="detail-label">${t("detail.field.region")}</span><span class="detail-value">${wine.region}</span></div>`
                     : nothing}
                   ${wine.country
-                    ? html`<div class="detail-item"><span class="detail-label">Country</span><span class="detail-value">${wine.country}</span></div>`
+                    ? html`<div class="detail-item"><span class="detail-label">${t("detail.field.country")}</span><span class="detail-value">${wine.country}</span></div>`
                     : nothing}
                   ${wine.grape_variety
-                    ? html`<div class="detail-item"><span class="detail-label">${wine.type === "spirit" ? "Style" : "Grape"}</span><span class="detail-value">${wine.grape_variety}</span></div>`
+                    ? html`<div class="detail-item"><span class="detail-label">${wine.type === "spirit" ? t("common.style_label") : t("common.grape_short")}</span><span class="detail-value">${wine.grape_variety}</span></div>`
                     : nothing}
                   ${wine.price
-                    ? html`<div class="detail-item"><span class="detail-label">${this.mode === "winelist" ? "Price" : "Purchase Price"}</span><span class="detail-value">${this.currency} ${wine.price.toFixed(2)}</span></div>`
+                    ? html`<div class="detail-item"><span class="detail-label">${this.mode === "winelist" ? t("detail.field.price") : t("detail.field.purchase_price")}</span><span class="detail-value">${this.currency} ${wine.price.toFixed(2)}</span></div>`
                     : nothing}
                   ${wine.retail_price
-                    ? html`<div class="detail-item"><span class="detail-label">Current Value</span><span class="detail-value">${wine.retail_price_currency || this.currency} ${wine.retail_price.toFixed(2)}</span></div>`
+                    ? html`<div class="detail-item"><span class="detail-label">${t("detail.field.current_value")}</span><span class="detail-value">${wine.retail_price_currency || this.currency} ${wine.retail_price.toFixed(2)}</span></div>`
                     : nothing}
                   ${wine.purchase_date && this.mode === "cellar"
-                    ? html`<div class="detail-item"><span class="detail-label">Purchased</span><span class="detail-value">${wine.purchase_date}</span></div>`
+                    ? html`<div class="detail-item"><span class="detail-label">${t("detail.field.purchased")}</span><span class="detail-value">${wine.purchase_date}</span></div>`
                     : nothing}
                   ${wine.drink_by
-                    ? html`<div class="detail-item"><span class="detail-label">Drink By</span><span class="detail-value">${wine.drink_by}</span></div>`
+                    ? html`<div class="detail-item"><span class="detail-label">${t("detail.field.drink_by")}</span><span class="detail-value">${wine.drink_by}</span></div>`
                     : nothing}
                   ${wine.barcode && this.mode === "cellar"
-                    ? html`<div class="detail-item"><span class="detail-label">Barcode</span><span class="detail-value">${wine.barcode}</span></div>`
+                    ? html`<div class="detail-item"><span class="detail-label">${t("detail.field.barcode")}</span><span class="detail-value">${wine.barcode}</span></div>`
                     : nothing}
                 </div>
 
                 ${wine.notes
                   ? html`
                       <div class="wine-notes">
-                        <div class="detail-label" style="margin-bottom: 4px">Notes</div>
+                        <div class="detail-label" style="margin-bottom: 4px">${t("detail.field.notes")}</div>
                         <div class="wine-notes-text">${wine.notes}</div>
                       </div>
                     `
@@ -1336,40 +1341,40 @@ export class WineDetailDialog extends LitElement {
                 <!-- Tasting Notes section -->
                 <div class="section">
                   <div class="section-header">
-                    <span class="section-title">Tasting Notes</span>
+                    <span class="section-title">${t("detail.tasting_notes")}</span>
                   </div>
                   ${this._editing
                     ? html`
                         <div class="tasting-grid">
                           <div class="tasting-field">
-                            <label>Aroma</label>
+                            <label>${t("detail.aroma")}</label>
                             <textarea
                               .value=${this._tastingNotes.aroma}
-                              placeholder="Berries, oak, vanilla..."
+                              placeholder=${t("detail.aroma_placeholder")}
                               @input=${(e: Event) => this._onTastingChange("aroma", e)}
                             ></textarea>
                           </div>
                           <div class="tasting-field">
-                            <label>Taste</label>
+                            <label>${t("detail.taste")}</label>
                             <textarea
                               .value=${this._tastingNotes.taste}
-                              placeholder="Full-bodied, tannic..."
+                              placeholder=${t("detail.taste_placeholder")}
                               @input=${(e: Event) => this._onTastingChange("taste", e)}
                             ></textarea>
                           </div>
                           <div class="tasting-field">
-                            <label>Finish</label>
+                            <label>${t("detail.finish")}</label>
                             <textarea
                               .value=${this._tastingNotes.finish}
-                              placeholder="Long, smooth..."
+                              placeholder=${t("detail.finish_placeholder")}
                               @input=${(e: Event) => this._onTastingChange("finish", e)}
                             ></textarea>
                           </div>
                           <div class="tasting-field">
-                            <label>Overall</label>
+                            <label>${t("detail.overall")}</label>
                             <textarea
                               .value=${this._tastingNotes.overall}
-                              placeholder="Overall impression..."
+                              placeholder=${t("detail.overall_placeholder")}
                               @input=${(e: Event) => this._onTastingChange("overall", e)}
                             ></textarea>
                           </div>
@@ -1380,7 +1385,7 @@ export class WineDetailDialog extends LitElement {
                             ?disabled=${this._saving}
                             @click=${this._saveRating}
                           >
-                            ${this._saving ? "Saving..." : "Save"}
+                            ${this._saving ? t("common.saving") : t("common.save")}
                           </button>
                         </div>
                       `
@@ -1388,20 +1393,20 @@ export class WineDetailDialog extends LitElement {
                       ? html`
                           <div class="tasting-grid">
                             ${this._tastingNotes.aroma
-                              ? html`<div class="tasting-field"><label>Aroma</label><div class="tasting-value">${this._tastingNotes.aroma}</div></div>`
+                              ? html`<div class="tasting-field"><label>${t("detail.aroma")}</label><div class="tasting-value">${this._tastingNotes.aroma}</div></div>`
                               : nothing}
                             ${this._tastingNotes.taste
-                              ? html`<div class="tasting-field"><label>Taste</label><div class="tasting-value">${this._tastingNotes.taste}</div></div>`
+                              ? html`<div class="tasting-field"><label>${t("detail.taste")}</label><div class="tasting-value">${this._tastingNotes.taste}</div></div>`
                               : nothing}
                             ${this._tastingNotes.finish
-                              ? html`<div class="tasting-field"><label>Finish</label><div class="tasting-value">${this._tastingNotes.finish}</div></div>`
+                              ? html`<div class="tasting-field"><label>${t("detail.finish")}</label><div class="tasting-value">${this._tastingNotes.finish}</div></div>`
                               : nothing}
                             ${this._tastingNotes.overall
-                              ? html`<div class="tasting-field full-width"><label>Overall</label><div class="tasting-value">${this._tastingNotes.overall}</div></div>`
+                              ? html`<div class="tasting-field full-width"><label>${t("detail.overall")}</label><div class="tasting-value">${this._tastingNotes.overall}</div></div>`
                               : nothing}
                           </div>
                         `
-                      : html`<div class="no-rating">No tasting notes yet. Tap Edit to add your thoughts.</div>`
+                      : html`<div class="no-rating">${t("detail.no_tasting_notes")}</div>`
                   }
                 </div>
                 ` : nothing}
@@ -1410,10 +1415,10 @@ export class WineDetailDialog extends LitElement {
           ${this._showRemoveConfirm ? html`
             <div style="position:absolute;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:10;border-radius:16px">
               <div style="background:var(--wc-bg);border-radius:12px;padding:24px;max-width:320px;width:90%;text-align:center" @click=${(e: Event) => e.stopPropagation()}>
-                <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">Remove Wine</h3>
-                <p style="margin:0 0 16px;font-size:0.85em;color:var(--wc-text-secondary)">Why are you removing this bottle?</p>
+                <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">${t("detail.remove_title")}</h3>
+                <p style="margin:0 0 16px;font-size:0.85em;color:var(--wc-text-secondary)">${t("detail.remove_prompt")}</p>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
-                  ${REMOVAL_REASONS.map(r => html`
+                  ${removalReasons().map(r => html`
                     <button
                       style="padding:8px 16px;border-radius:20px;border:1px solid var(--wc-border);background:transparent;color:var(--wc-text);cursor:pointer;font-size:0.85em;transition:all 0.15s"
                       @click=${() => this._confirmRemove(r.id)}
@@ -1423,19 +1428,19 @@ export class WineDetailDialog extends LitElement {
                 <button
                   style="margin-top:12px;padding:6px 16px;border-radius:16px;border:none;background:var(--wc-hover);color:var(--wc-text-secondary);cursor:pointer;font-size:0.8em"
                   @click=${() => (this._showRemoveConfirm = false)}
-                >Cancel</button>
+                >${t("common.cancel")}</button>
               </div>
             </div>
           ` : nothing}
           ${this._pendingVivinoImage ? html`
             <div style="position:absolute;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:10;border-radius:16px">
               <div style="background:var(--wc-bg);border-radius:12px;padding:24px;max-width:320px;width:90%;text-align:center" @click=${(e: Event) => e.stopPropagation()}>
-                <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">Vivino Photo Available</h3>
-                <p style="margin:0 0 12px;font-size:0.85em;color:var(--wc-text-secondary)">Vivino found a different bottle photo. Keep your current photo or use Vivino's?</p>
+                <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">${t("detail.vivino_photo_title")}</h3>
+                <p style="margin:0 0 12px;font-size:0.85em;color:var(--wc-text-secondary)">${t("detail.vivino_photo_text")}</p>
                 <div style="display:flex;gap:12px;justify-content:center;margin-bottom:16px">
                   <div style="text-align:center">
                     <img src="${wine.image_url}" style="width:70px;height:100px;object-fit:cover;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,0.2)" />
-                    <div style="font-size:0.7em;color:var(--wc-text-secondary);margin-top:4px">Current</div>
+                    <div style="font-size:0.7em;color:var(--wc-text-secondary);margin-top:4px">${t("detail.vivino_photo_current")}</div>
                   </div>
                   <div style="text-align:center">
                     <img src="${this._pendingVivinoImage}" style="width:70px;height:100px;object-fit:cover;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,0.2)" />
@@ -1446,8 +1451,8 @@ export class WineDetailDialog extends LitElement {
                   <button
                     style="padding:8px 16px;border-radius:20px;border:1px solid var(--wc-border);background:transparent;color:var(--wc-text);cursor:pointer;font-size:0.85em"
                     @click=${this._dismissVivinoPhoto}
-                  >Keep My Photo</button>
-                  <button class="btn btn-primary" style="background:#8e24aa" @click=${this._applyVivinoPhoto}>Use Vivino's</button>
+                  >${t("detail.keep_my_photo")}</button>
+                  <button class="btn btn-primary" style="background:#8e24aa" @click=${this._applyVivinoPhoto}>${t("detail.use_vivino_photo")}</button>
                 </div>
               </div>
             </div>
@@ -1463,7 +1468,7 @@ export class WineDetailDialog extends LitElement {
                   <button
                     style="padding:6px 16px;border-radius:16px;border:none;background:var(--wc-hover);color:var(--wc-text-secondary);cursor:pointer;font-size:0.85em"
                     @click=${() => (this._showPhotoCamera = false)}
-                  >Cancel</button>
+                  >${t("common.cancel")}</button>
                 </div>
               </div>
             </div>
@@ -1471,20 +1476,20 @@ export class WineDetailDialog extends LitElement {
           ${this._aiFallbackReason ? html`
             <div style="position:absolute;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:10;border-radius:16px">
               <div style="background:var(--wc-bg);border-radius:12px;padding:24px;max-width:320px;width:90%;text-align:center" @click=${(e: Event) => e.stopPropagation()}>
-                <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">${this._aiFallbackReason === "no_match" ? "No Vivino Match" : "No Price Found"}</h3>
+                <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">${this._aiFallbackReason === "no_match" ? t("detail.no_vivino_match_title") : t("detail.no_price_title")}</h3>
                 <p style="margin:0 0 16px;font-size:0.85em;color:var(--wc-text-secondary)">${this._aiFallbackReason === "no_match"
-                  ? "Vivino couldn't find a confident match for this wine. Try AI instead?"
-                  : "Vivino has no price for this wine in the selected currency. Estimate it with AI?"}</p>
+                  ? t("detail.no_vivino_match_text")
+                  : t("detail.no_price_text")}</p>
                 <div style="display:flex;flex-direction:column;gap:8px">
-                  <button class="btn btn-primary" style="background:#1565c0" @click=${() => this._confirmAiFallback(false)}>Use AI Once</button>
+                  <button class="btn btn-primary" style="background:#1565c0" @click=${() => this._confirmAiFallback(false)}>${t("detail.use_ai_once")}</button>
                   <button
                     style="padding:8px 16px;border-radius:20px;border:1px solid var(--wc-border);background:transparent;color:var(--wc-text);cursor:pointer;font-size:0.85em"
                     @click=${() => this._confirmAiFallback(true)}
-                  >Always Use AI Automatically</button>
+                  >${t("detail.always_use_ai")}</button>
                   <button
                     style="margin-top:4px;padding:6px 16px;border-radius:16px;border:none;background:var(--wc-hover);color:var(--wc-text-secondary);cursor:pointer;font-size:0.8em"
                     @click=${this._dismissAiFallback}
-                  >Cancel</button>
+                  >${t("common.cancel")}</button>
                 </div>
               </div>
             </div>

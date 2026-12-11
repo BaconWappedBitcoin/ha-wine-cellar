@@ -1,6 +1,7 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { sharedStyles } from "../styles";
+import { t } from "../i18n/index";
 
 @customElement("vivino-ai-settings-dialog")
 export class VivinoAiSettingsDialog extends LitElement {
@@ -124,8 +125,8 @@ export class VivinoAiSettingsDialog extends LitElement {
       <div class="dialog-overlay" @click=${this._close}>
         <div class="dialog" style="max-width:420px;padding:20px 24px" @click=${(e: Event) => e.stopPropagation()}>
           <div class="dialog-top-bar" style="justify-content:space-between;padding:0 0 8px">
-            <span style="font-weight:600;color:var(--wc-text)">Vivino / AI Settings</span>
-            <button class="icon-btn close-btn" title="Close" @click=${this._close}>✕</button>
+            <span style="font-weight:600;color:var(--wc-text)">${t("settings.title")}</span>
+            <button class="icon-btn close-btn" title=${t("common.close")} @click=${this._close}>✕</button>
           </div>
 
           <div class="settings-row">
@@ -135,12 +136,12 @@ export class VivinoAiSettingsDialog extends LitElement {
                 .checked=${this.aiFallbackAlways}
                 @change=${(e: Event) => this._setFallback((e.target as HTMLInputElement).checked)}
               />
-              Always try AI when Vivino finds no match
+              ${t("settings.ai_fallback_always")}
             </label>
           </div>
 
           <div class="settings-row">
-            <span class="settings-label">Vivino/AI language</span>
+            <span class="settings-label">${t("settings.language")}</span>
             <div class="pill-group">
               ${this.supportedLanguages.map((lang) => html`
                 <button
@@ -152,7 +153,7 @@ export class VivinoAiSettingsDialog extends LitElement {
           </div>
 
           <div class="settings-row">
-            <span class="settings-label">Currency</span>
+            <span class="settings-label">${t("settings.currency")}</span>
             <div class="pill-group">
               ${this.supportedCurrencies.map((cur) => html`
                 <button
@@ -164,33 +165,33 @@ export class VivinoAiSettingsDialog extends LitElement {
           </div>
 
           <div class="info-section">
-            <h3 class="info-title">🍇 Vivino vs 🤖 AI — What Each Provides</h3>
+            <h3 class="info-title">${t("settings.info_title")}</h3>
 
             <div class="info-block">
-              <div class="info-block-title">🍇 Vivino provides:</div>
+              <div class="info-block-title">${t("settings.vivino_provides")}</div>
               <ul>
-                <li>Bottle photo</li>
-                <li>Community rating (★) and number of ratings</li>
-                <li>Market price</li>
-                <li>Food pairings</li>
-                <li>Alcohol %</li>
-                <li>Grape variety, region, country, type (when found)</li>
+                <li>${t("settings.vivino_photo")}</li>
+                <li>${t("settings.vivino_rating")}</li>
+                <li>${t("settings.vivino_price")}</li>
+                <li>${t("settings.vivino_food")}</li>
+                <li>${t("settings.vivino_alcohol")}</li>
+                <li>${t("settings.vivino_details")}</li>
               </ul>
             </div>
 
             <div class="info-block">
-              <div class="info-block-title">🤖 AI provides:</div>
+              <div class="info-block-title">${t("settings.ai_provides")}</div>
               <ul>
-                <li>Estimated price (only fills in when Vivino has none)</li>
-                <li>Tasting description</li>
-                <li>Critic scores (Wine Spectator, Robert Parker, Jeb Dunnuck, Antonio Galloni)</li>
-                <li>Drink Now / Hold / Past Peak + drinking window</li>
-                <li>Grape variety, region, country, type — only when scanning a label photo, not on a refresh</li>
+                <li>${t("settings.ai_price")}</li>
+                <li>${t("settings.ai_description")}</li>
+                <li>${t("settings.ai_critics")}</li>
+                <li>${t("settings.ai_window")}</li>
+                <li>${t("settings.ai_details")}</li>
               </ul>
             </div>
 
             <p class="info-note">
-              AI never provides a photo, a Vivino community rating, or food pairings — when Vivino can't find a confident match, AI fills in what it can (mainly price, description, and critic scores), not everything Vivino would have.
+              ${t("settings.ai_note")}
             </p>
           </div>
         </div>

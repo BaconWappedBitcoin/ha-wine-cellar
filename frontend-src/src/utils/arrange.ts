@@ -1,4 +1,4 @@
-import { Cabinet, Wine, WINE_TYPE_LABELS, WineType } from "../models";
+import { Cabinet, Wine, wineTypeLabel, WineType } from "../models";
 import { drinkByYear, normalizeText } from "./search";
 import {
   Container,
@@ -9,6 +9,7 @@ import {
   containersOf,
 } from "./location";
 import { cuveeKey } from "./suggest";
+import { t, tn } from "../i18n/index";
 
 // Reading the cellar's current state back as advice.
 //
@@ -151,15 +152,26 @@ function findScatter(
     if (!movable.length) continue;
 
     const targetLabel = containerLabel(target.container, cabinets);
-    const name = entries[0].wine.name || entries[0].wine.winery || "This wine";
+    const name = entries[0].wine.name || entries[0].wine.winery || "";
     const partial = movable.length < strays.length;
     out.push({
       id: `consolidate:${key}`,
       kind: "consolidate",
-      title: `${name} — ${entries.length} bottles across ${byContainer.size} places`,
+      title: name
+        ? tn("arrange.scatter_title", entries.length, { name, places: byContainer.size })
+        : tn("arrange.scatter_title_unnamed", entries.length, { places: byContainer.size }),
       detail: partial
-        ? `${targetLabel} holds ${target.held.length} of them and has room for ${movable.length} more, not all ${strays.length}. Gathering what fits still cuts the search in half.`
-        : `${targetLabel} already holds ${target.held.length} of them and has room for the other ${movable.length}.`,
+        ? t("arrange.scatter_detail_partial", {
+            target: targetLabel,
+            held: target.held.length,
+            room: movable.length,
+            strays: strays.length,
+          })
+        : t("arrange.scatter_detail", {
+            target: targetLabel,
+            held: target.held.length,
+            room: movable.length,
+          }),
       wines: entries.map((e) => e.wine),
       moves: movable.map((e) => ({
         wine: e.wine,
@@ -229,12 +241,16 @@ function findOutliers(
     if (!moves.length) continue;
 
     const label = containerLabel(here.container, cabinets);
-    const typeName = WINE_TYPE_LABELS[dom.type] || dom.type;
+    const typeName = wineTypeLabel(dom.type);
     out.push({
       id: `outlier:${ck}:${dom.type}`,
       kind: "outlier",
-      title: `${label} is ${Math.round(dom.share * 100)}% ${typeName}`,
-      detail: `${intruders.length === 1 ? "One bottle does" : `${intruders.length} bottles do`} not belong to that group. Nothing says this bin is only for ${typeName} — but it nearly is.`,
+      title: t("arrange.outlier_title", {
+        label,
+        percent: Math.round(dom.share * 100),
+        type: typeName,
+      }),
+      detail: tn("arrange.outlier_detail", intruders.length, { type: typeName }),
       wines: intruders,
       moves,
     });
@@ -267,11 +283,22 @@ function findBuried(
       if (!inFront.length) continue;
       const label = containerLabel(e.container, cabinets);
       const year = drinkByYear(e.wine);
+      const name = e.wine.name || "";
+      let title: string;
+      if (name) {
+        title = year
+          ? t("arrange.buried_title_year", { name, year })
+          : t("arrange.buried_title", { name });
+      } else {
+        title = year
+          ? t("arrange.buried_title_unnamed_year", { year })
+          : t("arrange.buried_title_unnamed");
+      }
       out.push({
         id: `buried:${e.wine.id}`,
         kind: "buried",
-        title: `${e.wine.name || "A bottle"} is due${year ? ` by ${year}` : ""} but hard to reach`,
-        detail: `It sits at slot ${depth + 1} of ${label}, behind ${inFront.length === 1 ? "a bottle" : `${inFront.length} bottles`} marked to keep. Swap them by hand next time the door is open.`,
+        title,
+        detail: tn("arrange.buried_detail", inFront.length, { slot: depth + 1, label }),
         wines: [e.wine, ...inFront.map((o) => o.wine)],
         moves: [],
       });

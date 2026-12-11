@@ -1,0 +1,241 @@
+// nl translation of ../en/card.ts. Same keys and {placeholders};
+// translate values only. Missing keys fall back to English.
+export default {
+  config_cabinets_per_row: "cabinets_per_row moet een geheel getal van 1 tot en met 12 zijn",
+  loading: "Wijnkelder laden...",
+  credit: "oorspronkelijk gemaakt door {author}",
+  zone_fallback: "Zone",
+  storage_fallback: "Opslag",
+  slot: "Vak {n}",
+  slot_empty: "Leeg",
+  nv: "NV",
+  add_slot: "Vak toevoegen",
+  delete_slot_title: "Dit vak verwijderen",
+
+  depth: {
+    front: "Voor",
+    second: "2e",
+    third: "3e",
+    fourth: "4e",
+    fifth: "5e",
+    sixth: "6e",
+    nth: "{n}e",
+  },
+
+  header: {
+    ai_batch_title: "Volledige AI-analyse van alle wijnen (advies, scores, prijs, beschrijving)",
+    ai_scanning: "AI-scan bezig...",
+    ai_batch_scan: "AI-batchscan",
+    vivino_batch_title: "Alle wijnen vernieuwen vanuit Vivino (scores, prijs, beschrijving)",
+    vivino_scanning: "Vivino-scan bezig...",
+    vivino_batch_scan: "Vivino-batchscan",
+    vivino_sync_title: "Tweerichtingssynchronisatie: importeer uit Vivino en stuur je Cork Dork-wijzigingen terug",
+    vivino_import_title: "Importeer je Vivino-kelder en verlanglijst in Cork Dork (schrijft nooit naar Vivino)",
+    vivino_syncing: "Vivino synchroniseren...",
+    vivino_importing: "Vivino importeren...",
+    vivino_sync: "Vivino-sync",
+    vivino_import: "Vivino-import",
+    scan_list_title: "Scan een wijnkaart of bon voor scores en prijs-kwaliteit",
+    scan_list: "Lijst scannen",
+    inventory_title: "Bekijk de volledige kelderinventaris",
+    inventory: "Inventaris",
+    add_wine: "Wijn toevoegen",
+  },
+
+  banner: {
+    copying: '"{name}" kopiëren — tik op lege vakken of bulk-/kistzones om kopieën te plaatsen',
+    moving: '"{name}" verplaatsen — tik op een vak om de fles te plaatsen',
+    placing: '"{name}" plaatsen — tik op een vak in je kelder',
+  },
+
+  stats: {
+    bottles: { one: "fles", other: "flessen" },
+    capacity: "capaciteit",
+    available: "beschikbaar",
+    value: "waarde",
+    tidy_ups: { one: "opruimtip", other: "opruimtips" },
+    tidy_ups_title: "Suggesties op basis van waar je flessen nu al liggen",
+  },
+
+  tabs: {
+    all_sections: "Alle secties",
+    unassigned: "Niet toegewezen ({count})",
+    buy_list: "Kooplijst ({count})",
+    manage_racks: "Rekken beheren",
+    settings: "Vivino/AI-instellingen",
+  },
+
+  removal: {
+    title: "Vivino heeft flessen verwijderd — kies hier welke je wilt verwijderen",
+    unknown_wine: "Onbekende wijn",
+    choose: "kies {count}",
+    hint: "Kandidaten zijn hieronder oranje omcirkeld — klik op de fles die echt weg is.",
+  },
+
+  removal_confirm: {
+    title: "Deze fles verwijderen?",
+    position: "{position} · verwijderd op Vivino, hier naar de geschiedenis verplaatst",
+    button: "Deze fles verwijderen",
+  },
+
+  position: {
+    cabinet_fallback: "Kast",
+    zone: "zone {zone}",
+    row_slot: "rij {row}, vak {slot}",
+  },
+
+  conflict: {
+    title: "Synchronisatieconflicten — beide kanten zijn gewijzigd; jij beslist wat klopt",
+    label_fallback: "Vivino-wijn {id}",
+    counts: "Vivino: {vivino} · hier: {here}",
+    hint: "Je flessen zijn hieronder omcirkeld. Corrigeer ze indien nodig (open een fles om haar te verwijderen, plak om toe te voegen) en bevestig dan:",
+    syncing: "Synchroniseren met Vivino...",
+    confirm_button: "Cork Dork klopt — zet Vivino op {count}",
+    confirm_title: "Dit aantal naar Vivino synchroniseren?",
+    confirm_body: {
+      one: "Vivino wordt ingesteld op {count} fles — het aantal dat nu in Cork Dork staat. De aanpassing verschijnt in je Vivino-kelderhistorie en kan daar ongedaan worden gemaakt.",
+      other: "Vivino wordt ingesteld op {count} flessen — het aantal dat nu in Cork Dork staat. De aanpassing verschijnt in je Vivino-kelderhistorie en kan daar ongedaan worden gemaakt.",
+    },
+    confirm_yes: "Ja — Vivino bijwerken",
+  },
+
+  buy_list: {
+    empty: "Je kooplijst is leeg",
+    empty_hint: "Gebruik 🛒 Kooplijst bij Wijn toevoegen, of 🛒 Kopen in de lijstscanner",
+    move_to_cellar_title: "Naar kelder verplaatsen",
+    cellar_button: "Kelder",
+    remove_title: "Van kooplijst verwijderen",
+  },
+
+  unassigned_hint: "Deze wijnen zijn aan geen enkel rek toegewezen. Tik op een wijn voor details en gebruik dan Verplaatsen om hem een plek te geven.",
+
+  disposition: {
+    drink: "Drinken",
+    hold: "Bewaren",
+    past_peak: "Over hoogtepunt",
+  },
+
+  no_matches: "Geen wijnen gevonden voor je zoekopdracht",
+  empty_title: "Je kelder is leeg",
+  empty_hint: 'Tik op "Wijn toevoegen" om je collectie op te bouwen',
+
+  vivino_batch: {
+    photos_question: "Sommige wijnen hebben al een foto. Wat moet er met die foto's gebeuren?",
+    ai_fallback: "AI proberen voor wijnen zonder betrouwbare Vivino-match",
+    keep_photos: "Mijn foto's behouden",
+    replace_photos: "Vervangen door Vivino-foto's",
+  },
+
+  ai_batch: {
+    confirm_title: "AI-batchscan uitvoeren?",
+    confirm_body: {
+      one: "Dit voert een volledige AI-analyse uit op alle {count} wijn, één API-aanroep per fles. Dit kan even duren en flink wat AI-tegoed verbruiken.",
+      other: "Dit voert een volledige AI-analyse uit op alle {count} wijnen, één API-aanroep per fles. Dit kan even duren en flink wat AI-tegoed verbruiken.",
+    },
+    run: { one: "Uitvoeren op {count} wijn", other: "Uitvoeren op {count} wijnen" },
+  },
+
+  depth_panel: {
+    title: "Rij {row}, kol. {col}",
+    deep: "{count}/{max} diep",
+  },
+
+  zone_panel: {
+    bottles: "{count}/{capacity} flessen",
+    stored: "{count}/{capacity} opgeslagen",
+    sort_title: "Vakken hernummeren op volgorde van toevoegen",
+    sorting: "Sorteren…",
+    sort_by_date: "Sorteren op datum",
+    sort_confirm_title: "Herordenen op datum van toevoegen?",
+    sort_confirm_body: "Elke fles in {zone} gaat naar een vak dat past bij wanneer hij is toegevoegd. Een volgorde die je zelf hebt aangebracht gaat verloren. Vak 1 is de best bereikbare plek.",
+    oldest_first: "Oudste eerst",
+    oldest_first_title: "Vak 1 bevat de fles die het langst in deze bak ligt — voor een bak die je op een rij vult",
+    newest_first: "Nieuwste eerst",
+    newest_first_title: "Vak 1 bevat de fles die je het laatst hebt toegevoegd — voor een bak die je stapelt, met de nieuwste bovenop",
+    box_header: "Kist {n} ({size} flessen)",
+    box_size_option: "{size} fl.",
+    add_box: "Kist toevoegen",
+  },
+
+  rack_panel: {
+    bottles: "{count}/{total} flessen",
+    deep: "{count} diep",
+  },
+
+  confirm: {
+    delete_zone_slot: "Vak {n} verwijderen?",
+    delete_zone_slot_wine: 'Vak {n} verwijderen? "{name}" wordt verplaatst naar Niet toegewezen.',
+    delete_rack_slot: "Dit vak verwijderen?",
+    delete_rack_slot_wine: 'Dit vak verwijderen? "{name}" wordt verplaatst naar Niet toegewezen.',
+  },
+
+  toast: {
+    zone_full_paste: '"{name}" is vol — hier plakken kan niet.',
+    zone_full_move: '"{name}" is vol — hierheen verplaatsen kan niet.',
+    resize_zone_failed: "Formaat van zone wijzigen mislukt",
+    resize_rack_failed: "Formaat van rek wijzigen mislukt",
+    rack_min_size: "Het rek kan niet kleiner",
+    slot_deleted: "Vak verwijderd",
+    slot_deleted_unassigned: "Vak verwijderd, wijn niet meer toegewezen",
+    delete_slot_failed: "Vak verwijderen mislukt",
+    wine_reordered: "Wijn verplaatst in volgorde",
+    reorder_failed: "Wijn herordenen mislukt",
+    sorted_newest: "Nieuwste flessen eerst",
+    sorted_oldest: "Oudste flessen eerst",
+    sort_failed: "Sorteren mislukt",
+    wine_unassigned: "Deze wijn is niet toegewezen",
+    located_in: "In {location}",
+    moved_wine: '"{name}" verplaatst',
+    wine_moved: "Wijn verplaatst",
+    wines_swapped: "Wijnen omgewisseld",
+    move_failed: "Wijn verplaatsen mislukt",
+    move_undo_failed: "Verplaatsen mislukt en kon niet ongedaan worden gemaakt — controleer beide vakken",
+    tap_to_move: 'Tik op een vak om "{name}" te verplaatsen',
+    tap_to_place: 'Tik op een vak om "{name}" te plaatsen',
+    copied: '"{name}" gekopieerd — tik op lege vakken of bulk-/kistzones om te plakken',
+    pasted: "Wijn geplakt! Tik op meer lege vakken of klik op ✕ om te stoppen.",
+    paste_failed: "Wijn plakken mislukt.",
+    moved_to_cellar: '"{name}" naar kelder verplaatst',
+    move_to_cellar_failed: "Naar kelder verplaatsen mislukt",
+    removed_from_buy_list: "Van kooplijst verwijderd",
+    remove_from_buy_list_failed: "Van kooplijst verwijderen mislukt",
+    dismiss_failed: "Suggestie negeren mislukt",
+    language_failed: "Taal wijzigen mislukt",
+    currency_failed: "Valuta wijzigen mislukt",
+    ai_fallback_failed: "AI-terugvalinstelling wijzigen mislukt",
+
+    errors: { one: "({count} fout)", other: "({count} fouten)" },
+    ai_batch_running: "Volledige AI-analyse van alle wijnen bezig...",
+    ai_batch_failed_reason: "AI-batch mislukt: {error}",
+    ai_batch_complete: "AI-batch voltooid! {updated}/{total} bijgewerkt",
+    ai_batch_failed: "AI-batchanalyse mislukt.",
+    vivino_batch_running: "Alle wijnen vernieuwen vanuit Vivino...",
+    vivino_batch_failed_reason: "Vivino-batch mislukt: {error}",
+    vivino_batch_complete: "Vivino-batch voltooid! {updated}/{total} bijgewerkt",
+    photos_updated: { one: "{count} foto bijgewerkt", other: "{count} foto's bijgewerkt" },
+    photos_kept: { one: "{count} behouden", other: "{count} behouden" },
+    ai_used: { one: "{count} gebruikte AI", other: "{count} gebruikten AI" },
+    no_match: { one: "{count} helemaal geen match", other: "{count} helemaal geen match" },
+    vivino_batch_failed: "Vivino-batchvernieuwing mislukt.",
+
+    vivino_updated: { one: "Vivino bijgewerkt naar {count} fles.", other: "Vivino bijgewerkt naar {count} flessen." },
+    vivino_update_failed: "Vivino bijwerken mislukt.",
+    bottle_removed_more: { one: "Fles verwijderd — nog {count} te kiezen", other: "Fles verwijderd — nog {count} te kiezen" },
+    bottle_removed_all: "Fles verwijderd — alle Vivino-verwijderingen afgehandeld",
+    remove_bottle_failed: "Fles verwijderen mislukt.",
+
+    vivino_syncing: "Je Vivino-kelder en verlanglijst synchroniseren...",
+    vivino_importing: "Je Vivino-kelder en verlanglijst importeren...",
+    vivino_sync_failed_reason: "Vivino-synchronisatie mislukt: {error}",
+    vivino_import_failed_reason: "Vivino-import mislukt: {error}",
+    vivino_sync_failed: "Vivino-synchronisatie mislukt.",
+    vivino_import_failed: "Vivino-import mislukt.",
+    vivino_sync_complete: { one: "Vivino-synchronisatie voltooid! {count} fles geïmporteerd", other: "Vivino-synchronisatie voltooid! {count} flessen geïmporteerd" },
+    vivino_import_complete: { one: "Vivino-import voltooid! {count} fles geïmporteerd", other: "Vivino-import voltooid! {count} flessen geïmporteerd" },
+    sync_removed: { one: "· {count} fles verwijderd", other: "· {count} flessen verwijderd" },
+    sync_wishlist: { one: "+ {count} naar kooplijst", other: "+ {count} naar kooplijst" },
+    sync_pushed: { one: "({count} naar Vivino gestuurd)", other: "({count} naar Vivino gestuurd)" },
+    sync_removal_choices: { one: "— {count} verwijdering wacht op je keuze", other: "— {count} verwijderingen wachten op je keuze" },
+    sync_conflicts: { one: "— {count} conflict wacht op je beslissing", other: "— {count} conflicten wachten op je beslissing" },
+  },
+};

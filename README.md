@@ -103,6 +103,7 @@ A custom Home Assistant integration for managing your wine collection. Track bot
 - **Vivino Community Ratings** — Real ratings and review counts from Vivino's user base
 
 ### Language & Currency
+- **Translated Interface** — The card and the integration's settings screens are available in English, Dutch, French, German and Danish, and follow your Home Assistant profile language (or the card's `language:` option)
 - **Metadata Language** — Ask the AI for descriptions, food pairings and tasting notes in English, French, German or Danish
 - **Multiple Currencies** — Record and display prices in USD, EUR, GBP, CHF, AUD or DKK, with cellar value and gain/loss following the currency you chose
 
@@ -135,6 +136,7 @@ A custom Home Assistant integration for managing your wine collection. Track bot
 type: custom:wine-cellar-card
 title: Cork Dork
 # cabinets_per_row: 3   # optional: fixed racks per line on tablet/desktop
+# language: nl          # optional: card language; defaults to your HA language
 ```
 
 Racks can be up to 50 × 50 slots; a rack wider than its column scrolls
@@ -273,6 +275,33 @@ Records can carry further fields; ignore any you don't recognise.
 (bottles per slot, front to back), `storage_rows` (rows replaced by a bin or
 boxes: `row`, `name`, `type`, `capacity` or `boxes`), `order`, plus
 `capacity` and `bottle_count` added by `get_cabinets`.
+
+## Translations
+
+The card follows the language set in your Home Assistant profile; set
+`language:` on the card to override it. Available: English (`en`), Dutch
+(`nl`), French (`fr`), German (`de`) and Danish (`da`). The integration's
+setup and options screens and its service descriptions follow Home
+Assistant's language the usual way.
+
+The translations other than English started as machine translations and
+benefit from a native speaker's eye — corrections are very welcome.
+
+**Improving or adding a language**
+
+- Card strings live in `frontend-src/src/i18n/<language>/<area>.ts`, one
+  file per part of the card, with the English originals in
+  `frontend-src/src/i18n/en/`. Translate the values only — keep the keys
+  and anything in `{braces}`. Plurals have `one` / `other` forms.
+- For a new language, copy `i18n/en/` to `i18n/<code>/`, translate, and add
+  it to `LOCALES` in `frontend-src/src/i18n/index.ts`.
+- Integration screens are in `custom_components/wine_cellar/translations/<code>.json`.
+- Run `npm run check:i18n` in `frontend-src/`: it reports how complete each
+  language is and catches missing keys and mismatched placeholders. Missing
+  strings fall back to English, so a partial translation is fine.
+
+Messages that come back from Vivino or the AI provider, and a few backend
+error messages, are shown as they arrive (usually English).
 
 ## Sensors
 

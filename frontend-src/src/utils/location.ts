@@ -1,4 +1,5 @@
 import { Cabinet, StorageRow, Wine, getRackSlots } from "../models";
+import { t } from "../i18n/index";
 
 // Shared "where does a bottle physically sit" helpers.
 //
@@ -107,15 +108,24 @@ export function containerUsage(
 // container holds several bottles.
 export function containerLabel(c: Container, cabinets: Cabinet[]): string {
   const cabinet = cabinets.find((cab) => cab.id === c.cabinetId);
-  if (!cabinet) return "Unassigned";
-  if (c.kind === "bottom") return `${cabinet.name} · ${cabinet.bottom_zone_name || "Storage"}`;
+  if (!cabinet) return t("location.unassigned");
+  if (c.kind === "bottom") {
+    return t("location.in_zone", {
+      cabinet: cabinet.name,
+      zone: cabinet.bottom_zone_name || t("location.storage"),
+    });
+  }
   if (c.kind === "zone") {
     const sr = storageRowFor(cabinet, c.zone);
-    return `${cabinet.name} · ${sr?.name || (sr?.type === "box" ? "Box" : "Bulk Bin")}`;
+    const zone = sr?.name || (sr?.type === "box" ? t("location.box") : t("location.bulk_bin"));
+    return t("location.in_zone", { cabinet: cabinet.name, zone });
   }
   const idx = getRackSlots(cabinet).findIndex((s) => s.row === c.row && s.col === c.col);
-  const slot = idx >= 0 ? `Slot ${idx + 1}` : `R${(c.row ?? 0) + 1}C${(c.col ?? 0) + 1}`;
-  return `${cabinet.name} · ${slot}`;
+  const slot =
+    idx >= 0
+      ? t("location.slot", { n: idx + 1 })
+      : t("location.grid_cell", { row: (c.row ?? 0) + 1, col: (c.col ?? 0) + 1 });
+  return t("location.in_slot", { cabinet: cabinet.name, slot });
 }
 
 // Every container in a cabinet, in the order the grid draws them: bins and

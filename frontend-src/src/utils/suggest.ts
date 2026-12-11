@@ -1,5 +1,6 @@
-import { Cabinet, Wine, WINE_TYPE_LABELS } from "../models";
+import { Cabinet, Wine, wineTypeLabel } from "../models";
 import { normalizeText } from "./search";
+import { tn } from "../i18n/index";
 import {
   Container,
   ContainerUsage,
@@ -77,21 +78,23 @@ function vintageList(wines: Wine[]): string {
 
 function reasonFor(tier: MatchTier, draft: Partial<Wine>, matches: Wine[]): string {
   const n = matches.length;
-  const bottles = n === 1 ? "1 bottle" : `${n} bottles`;
   if (tier === "same-wine") {
     const years = vintageList(matches);
     const sameYear = matches.every((w) => w.vintage === draft.vintage);
-    if (sameYear) return `${bottles} of this exact wine already here`;
-    return years ? `${bottles} of this wine here (${years})` : `${bottles} of this wine already here`;
+    if (sameYear) return tn("suggest.same_wine_exact", n);
+    return years ? tn("suggest.same_wine_years", n, { years }) : tn("suggest.same_wine", n);
   }
   if (tier === "same-winery") {
-    const winery = matches[0]?.winery || draft.winery || "this winery";
-    return `${bottles} from ${winery} here`;
+    const winery = matches[0]?.winery || draft.winery || "";
+    return winery
+      ? tn("suggest.same_winery", n, { winery })
+      : tn("suggest.same_winery_unnamed", n);
   }
   const first = matches[0];
   const region = first?.region || draft.region || "";
-  const type = first ? WINE_TYPE_LABELS[first.type] || "" : "";
-  return `${bottles} of ${[region, type].filter(Boolean).join(" ")} here`.replace(/\s+/g, " ");
+  const type = first ? wineTypeLabel(first.type) : "";
+  if (region && type) return tn("suggest.same_family", n, { region, type });
+  return tn("suggest.same_family_one", n, { family: region || type });
 }
 
 // The best place to send the bottle instead, when the natural destination is

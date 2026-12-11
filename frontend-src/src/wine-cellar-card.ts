@@ -1,8 +1,9 @@
-import { LitElement, html, css, nothing } from "lit";
+import { LitElement, html, css, nothing, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { sharedStyles } from "./styles";
 import { Wine, Cabinet, CellarStats, WINE_TYPE_COLORS, WineType, StorageRow, StorageRowType, BOX_SIZES, getRackSlots, getWineLocation } from "./models";
 import { matchesQuery } from "./utils/search";
+import { getLanguage, setLanguage, t, tn } from "./i18n/index";
 import { Finding, analyzeArrangement } from "./utils/arrange";
 
 import "./components/arrangement-dialog";
@@ -26,6 +27,9 @@ interface WineCellarCardConfig {
   // Fixed number of racks per line on tablet/desktop, so racks line up
   // instead of reflowing with the screen width. Phones always show one.
   cabinets_per_row?: number;
+  // Card language ("en", "nl", "fr", "de", "da"); defaults to the Home
+  // Assistant user's own language.
+  language?: string;
 }
 
 // CSS placement for a rack's chosen position on the card.
@@ -40,6 +44,7 @@ export class WineCellarCard extends LitElement {
   @property({ attribute: false }) hass: any;
 
   @state() private _config?: WineCellarCardConfig;
+  private _languageChanged = false;
   @state() private _wines: Wine[] = [];
   @state() private _cabinets: Cabinet[] = [];
   @state() private _stats: CellarStats | null = null;
@@ -538,11 +543,41 @@ export class WineCellarCard extends LitElement {
     `,
   ];
 
+  // The language is set before every render, from the card's `language`
+  // option or the HA user's language, so every child renders in it too.
+  willUpdate(changed: PropertyValues) {
+    if (changed.has("hass") || changed.has("_config")) {
+      const before = getLanguage();
+      setLanguage(this._config?.language || this.hass?.locale?.language || this.hass?.language);
+      this._languageChanged = getLanguage() !== before;
+    }
+  }
+
+  // Child components re-render only when their own properties change, so a
+  // language switch after load (the HA profile language, or the card's
+  // `language` option) would leave them in the old language. Ask every
+  // Lit element inside the card to render again.
+  updated(changed: PropertyValues) {
+    super.updated(changed);
+    if (!this._languageChanged) return;
+    this._languageChanged = false;
+    const refresh = (root: ShadowRoot | null) => {
+      if (!root) return;
+      for (const el of Array.from(root.querySelectorAll("*"))) {
+        if (el instanceof LitElement) {
+          el.requestUpdate();
+          refresh(el.shadowRoot);
+        }
+      }
+    };
+    refresh(this.shadowRoot);
+  }
+
   setConfig(config: WineCellarCardConfig) {
     // Home Assistant shows a thrown error as a config error on the card.
     const perRow = config.cabinets_per_row;
     if (perRow !== undefined && (!Number.isInteger(perRow) || perRow < 1 || perRow > 12)) {
-      throw new Error("cabinets_per_row must be a whole number from 1 to 12");
+      throw new Error(t("card.config_cabinets_per_row"));
     }
     this._config = config;
   }
@@ -821,8 +856,15 @@ export class WineCellarCard extends LitElement {
   }
 
   private _getDepthLabel(index: number): string {
-    const labels = ["Front", "2nd", "3rd", "4th", "5th", "6th"];
-    return labels[index] || `${index + 1}th`;
+    const labels = [
+      t("card.depth.front"),
+      t("card.depth.second"),
+      t("card.depth.third"),
+      t("card.depth.fourth"),
+      t("card.depth.fifth"),
+      t("card.depth.sixth"),
+    ];
+    return labels[index] || t("card.depth.nth", { n: index + 1 });
   }
 
   private _onZoneClick(e: CustomEvent) {
@@ -916,7 +958,7 @@ export class WineCellarCard extends LitElement {
     // If we have a copied wine, paste it in this zone instead of opening panel
     if (this._copiedWine) {
       if (!hasRoom) {
-        this._showToast(`"${storageRow.name || "Zone"}" is full — cannot paste here.`);
+        this._showToast(t("card.toast.zone_full_paste", { name: storageRow.name || t("card.zone_fallback") }));
         return;
       }
       this._pasteWine(cabinet.id, null, null, nextDepth, zone);
@@ -926,7 +968,7 @@ export class WineCellarCard extends LitElement {
     // If moving wine, drop it in this zone instead of opening panel
     if (this._movingWine) {
       if (!hasRoom) {
-        this._showToast(`"${storageRow.name || "Zone"}" is full — cannot move here.`);
+        this._showToast(t("card.toast.zone_full_move", { name: storageRow.name || t("card.zone_fallback") }));
         return;
       }
       this._executeMoveWine(cabinet.id, null, null, zone);
@@ -934,7 +976,7 @@ export class WineCellarCard extends LitElement {
     }
     if (this._movingBuyListItem) {
       if (!hasRoom) {
-        this._showToast(`"${storageRow.name || "Zone"}" is full — cannot move here.`);
+        this._showToast(t("card.toast.zone_full_move", { name: storageRow.name || t("card.zone_fallback") }));
         return;
       }
       this._executeMoveTocellar(cabinet.id, null, null, zone);
@@ -949,7 +991,7 @@ export class WineCellarCard extends LitElement {
     this._zonePanelZone = zone;
     this._zonePanelType = storageRow.type || "bulk";
     this._zonePanelCapacity = storageRow.capacity || 20;
-    this._zonePanelName = storageRow.name || "Storage";
+    this._zonePanelName = storageRow.name || t("card.storage_fallback");
     this._zonePanelStorageRow = storageRow;
     this._zonePanelWines = this._wines
       .filter((w) => w.cabinet_id === cabinet.id && w.zone === zone)
@@ -972,7 +1014,7 @@ export class WineCellarCard extends LitElement {
       if (sr) {
         this._zonePanelType = sr.type || "bulk";
         this._zonePanelCapacity = sr.capacity || 20;
-        this._zonePanelName = sr.name || "Storage";
+        this._zonePanelName = sr.name || t("card.storage_fallback");
         this._zonePanelStorageRow = sr;
       }
     }
@@ -996,7 +1038,7 @@ export class WineCellarCard extends LitElement {
       await this._loadData();
     } catch (err) {
       console.error("Failed to resize zone:", err);
-      this._showToast("Failed to resize zone");
+      this._showToast(t("card.toast.resize_zone_failed"));
     }
   }
 
@@ -1021,8 +1063,8 @@ export class WineCellarCard extends LitElement {
     if (!this._zonePanelCabinet || !this._zonePanelStorageRow) return;
     const wineAtSlot = this._zonePanelWines[slotIndex];
     const warning = wineAtSlot
-      ? `Delete Slot ${slotIndex + 1}? "${wineAtSlot.name}" will be moved to Unassigned.`
-      : `Delete Slot ${slotIndex + 1}?`;
+      ? t("card.confirm.delete_zone_slot_wine", { n: slotIndex + 1, name: wineAtSlot.name })
+      : t("card.confirm.delete_zone_slot", { n: slotIndex + 1 });
     if (!window.confirm(warning)) return;
 
     try {
@@ -1063,10 +1105,10 @@ export class WineCellarCard extends LitElement {
       } else {
         await this._updateStorageRow({ capacity: Math.max(0, (this._zonePanelStorageRow.capacity || 1) - 1) });
       }
-      this._showToast(wineAtSlot ? "Slot deleted, wine unassigned" : "Slot deleted");
+      this._showToast(wineAtSlot ? t("card.toast.slot_deleted_unassigned") : t("card.toast.slot_deleted"));
     } catch (err) {
       console.error("Failed to delete slot:", err);
-      this._showToast("Failed to delete slot");
+      this._showToast(t("card.toast.delete_slot_failed"));
     }
   }
 
@@ -1145,11 +1187,11 @@ export class WineCellarCard extends LitElement {
         this._zonePanelZone,
         wines.map((w) => w.id)
       );
-      this._showToast("Wine reordered");
+      this._showToast(t("card.toast.wine_reordered"));
       await this._loadData();
     } catch (err) {
       console.error("Failed to reorder wine:", err);
-      this._showToast("Failed to reorder wine");
+      this._showToast(t("card.toast.reorder_failed"));
     }
   }
 
@@ -1180,11 +1222,11 @@ export class WineCellarCard extends LitElement {
           depth: draggedWine.depth || 0,
         });
       }
-      this._showToast("Wine reordered");
+      this._showToast(t("card.toast.wine_reordered"));
       await this._loadData();
     } catch (err) {
       console.error("Failed to reorder wine:", err);
-      this._showToast("Failed to reorder wine");
+      this._showToast(t("card.toast.reorder_failed"));
     }
   }
 
@@ -1219,17 +1261,17 @@ export class WineCellarCard extends LitElement {
         this._zonePanelZone,
         ordered.map((w) => w.id)
       );
-      this._showToast(direction === "newest" ? "Newest bottles first" : "Oldest bottles first");
+      this._showToast(direction === "newest" ? t("card.toast.sorted_newest") : t("card.toast.sorted_oldest"));
       await this._loadData();
     } catch (err) {
       console.error("Failed to sort zone:", err);
-      this._showToast("Failed to sort");
+      this._showToast(t("card.toast.sort_failed"));
     }
     this._zoneSorting = false;
   }
 
   private _getZoneSlotLabel(_type: StorageRowType, index: number): string {
-    return `Slot ${index + 1}`;
+    return t("card.slot", { n: index + 1 });
   }
 
   // Opens the right side panel for a wine's location and highlights its slot,
@@ -1237,7 +1279,7 @@ export class WineCellarCard extends LitElement {
   private _locateWine(wine: Wine) {
     const loc = getWineLocation(wine, this._cabinets);
     if (!loc.cabinet) {
-      this._showToast("This wine is unassigned");
+      this._showToast(t("card.toast.wine_unassigned"));
       return;
     }
 
@@ -1259,7 +1301,7 @@ export class WineCellarCard extends LitElement {
     } else if (loc.zone && loc.zone !== "bottom" && loc.storageRow) {
       this._openZonePanel(loc.cabinet, loc.zone, loc.storageRow);
     } else {
-      this._showToast(`In ${loc.text}`);
+      this._showToast(t("card.toast.located_in", { location: loc.text }));
     }
 
     this.updateComplete.then(async () => {
@@ -1340,7 +1382,7 @@ export class WineCellarCard extends LitElement {
       await this._loadData();
     } catch (err) {
       console.error("Failed to resize rack:", err);
-      this._showToast("Failed to resize rack");
+      this._showToast(t("card.toast.resize_rack_failed"));
     }
   }
 
@@ -1357,13 +1399,13 @@ export class WineCellarCard extends LitElement {
     if (!this._rackPanelCabinet) return;
     const { rows, cols } = this._rackPanelCabinet;
     if (rows <= 1 && cols <= 1) {
-      this._showToast("Rack can't get any smaller");
+      this._showToast(t("card.toast.rack_min_size"));
       return;
     }
     const wine = this._rackPanelWines.find((w) => w.row === row && w.col === col);
     const warning = wine
-      ? `Delete this slot? "${wine.name}" will be moved to Unassigned.`
-      : "Delete this slot?";
+      ? t("card.confirm.delete_rack_slot_wine", { name: wine.name })
+      : t("card.confirm.delete_rack_slot");
     if (!window.confirm(warning)) return;
 
     try {
@@ -1379,10 +1421,10 @@ export class WineCellarCard extends LitElement {
       } else {
         await this._resizeRack({ rows: rows - 1 });
       }
-      this._showToast(wine ? "Slot deleted, wine unassigned" : "Slot deleted");
+      this._showToast(wine ? t("card.toast.slot_deleted_unassigned") : t("card.toast.slot_deleted"));
     } catch (err) {
       console.error("Failed to delete slot:", err);
-      this._showToast("Failed to delete slot");
+      this._showToast(t("card.toast.delete_slot_failed"));
     }
   }
 
@@ -1477,11 +1519,11 @@ export class WineCellarCard extends LitElement {
           zone: "",
         });
       }
-      this._showToast("Wine reordered");
+      this._showToast(t("card.toast.wine_reordered"));
       await this._loadData();
     } catch (err) {
       console.error("Failed to reorder wine:", err);
-      this._showToast("Failed to reorder wine");
+      this._showToast(t("card.toast.reorder_failed"));
     }
   }
 
@@ -1500,12 +1542,12 @@ export class WineCellarCard extends LitElement {
         ...(col !== null ? { col } : {}),
       });
       if (zone) await this._placeOnTopOfBin(cabinetId, zone, [this._movingWine.id]);
-      this._showToast(`Moved "${this._movingWine.name}"`);
+      this._showToast(t("card.toast.moved_wine", { name: this._movingWine.name }));
       this._movingWine = null;
       await this._loadData();
     } catch (err) {
       console.error("Failed to move wine:", err);
-      this._showToast("Failed to move wine");
+      this._showToast(t("card.toast.move_failed"));
     }
   }
 
@@ -1543,11 +1585,11 @@ export class WineCellarCard extends LitElement {
           zone: d.targetZone,
           wine_ids: zoneWines.map((w) => w.id),
         });
-        this._showToast("Wine reordered");
+        this._showToast(t("card.toast.wine_reordered"));
         await this._loadData();
       } catch (err) {
         console.error("Failed to reorder wine:", err);
-        this._showToast("Failed to reorder wine");
+        this._showToast(t("card.toast.reorder_failed"));
       }
       return;
     }
@@ -1612,7 +1654,7 @@ export class WineCellarCard extends LitElement {
         const capacity = storageRow?.capacity || 20;
         targetDepth = this._firstFreeDepth(d.targetCabinetId, d.targetZone, d.wineId);
         if (storageRow && (occupants.length >= capacity || targetDepth >= capacity)) {
-          this._showToast(`"${storageRow.name || "Zone"}" is full — cannot move here.`);
+          this._showToast(t("card.toast.zone_full_move", { name: storageRow.name || t("card.zone_fallback") }));
           return;
         }
       }
@@ -1638,7 +1680,7 @@ export class WineCellarCard extends LitElement {
       // Same container (rack/bin/box) = reordering; a different one = an
       // actual move between containers.
       const sameContainer = d.sourceCabinetId === d.targetCabinetId;
-      this._showToast(sameContainer ? "Wine reordered" : targetWine ? "Swapped wines" : "Wine moved");
+      this._showToast(sameContainer ? t("card.toast.wine_reordered") : targetWine ? t("card.toast.wines_swapped") : t("card.toast.wine_moved"));
       await this._loadData();
     } catch (err) {
       console.error("Failed to move wine:", err);
@@ -1647,19 +1689,19 @@ export class WineCellarCard extends LitElement {
           await swappedBack();
         } catch (undoErr) {
           console.error("Failed to undo half-completed swap:", undoErr);
-          this._showToast("Move failed and could not be undone — check both slots");
+          this._showToast(t("card.toast.move_undo_failed"));
           await this._loadData();
           return;
         }
       }
-      this._showToast("Failed to move wine");
+      this._showToast(t("card.toast.move_failed"));
       await this._loadData();
     }
   }
 
   private _copyWine(wine: Wine) {
     this._copiedWine = wine;
-    this._showToast(`Copied "${wine.name}" — tap empty cells or bulk/box zones to paste`);
+    this._showToast(t("card.toast.copied", { name: wine.name }));
     this._showDetail = false;
     // Close any open side panel and show every rack, so the whole cellar is reachable to paste into.
     this._zonePanelOpen = false;
@@ -1718,10 +1760,10 @@ export class WineCellarCard extends LitElement {
       });
       const pasted = result?.wine?.id;
       if (zone && pasted) await this._placeOnTopOfBin(cabinetId, zone, [pasted]);
-      this._showToast("Wine pasted! Tap more empty cells or click ✕ to stop.");
+      this._showToast(t("card.toast.pasted"));
       await this._loadData();
     } catch {
-      this._showToast("Failed to paste wine.");
+      this._showToast(t("card.toast.paste_failed"));
     }
   }
 
@@ -1737,21 +1779,21 @@ export class WineCellarCard extends LitElement {
   private async _runBatchAnalyzeWines() {
     this._showBatchAiConfirm = false;
     this._analyzing = true;
-    this._showToast("Running full AI analysis on all wines...");
+    this._showToast(t("card.toast.ai_batch_running"));
     try {
       const result = await this.hass.callWS({
         type: "wine_cellar/batch_analyze_wines",
       });
       if (result.error) {
-        this._showToast(`AI Batch failed: ${result.error}`);
+        this._showToast(t("card.toast.ai_batch_failed_reason", { error: result.error }));
       } else {
-        const parts = [`AI Batch complete! ${result.updated}/${result.total} updated`];
-        if (result.errors > 0) parts.push(`(${result.errors} errors)`);
+        const parts = [t("card.toast.ai_batch_complete", { updated: result.updated, total: result.total })];
+        if (result.errors > 0) parts.push(tn("card.toast.errors", result.errors));
         this._showToast(parts.join(" "));
         await this._loadData();
       }
     } catch (err: any) {
-      this._showToast("AI Batch analysis failed.");
+      this._showToast(t("card.toast.ai_batch_failed"));
     }
     this._analyzing = false;
   }
@@ -1801,7 +1843,7 @@ export class WineCellarCard extends LitElement {
       });
     } catch (err) {
       this._dismissedArrangements = previous;
-      this._showToast("Failed to dismiss the suggestion");
+      this._showToast(t("card.toast.dismiss_failed"));
     }
   }
 
@@ -1817,7 +1859,7 @@ export class WineCellarCard extends LitElement {
       });
     } catch (err) {
       this._metadataLanguage = previous;
-      this._showToast("Failed to change language");
+      this._showToast(t("card.toast.language_failed"));
     }
   }
 
@@ -1832,7 +1874,7 @@ export class WineCellarCard extends LitElement {
       });
     } catch (err) {
       this._metadataCurrency = previous;
-      this._showToast("Failed to change currency");
+      this._showToast(t("card.toast.currency_failed"));
     }
   }
 
@@ -1847,7 +1889,7 @@ export class WineCellarCard extends LitElement {
       });
     } catch (err) {
       this._aiFallbackAlways = previous;
-      this._showToast("Failed to change AI fallback setting");
+      this._showToast(t("card.toast.ai_fallback_failed"));
     }
   }
 
@@ -1860,7 +1902,7 @@ export class WineCellarCard extends LitElement {
   private async _runBatchVivino(photoMode: "keep" | "replace") {
     this._showBatchVivinoConfirm = false;
     this._batchVivino = true;
-    this._showToast("Refreshing all wines from Vivino...");
+    this._showToast(t("card.toast.vivino_batch_running"));
     try {
       const result = await this.hass.callWS({
         type: "wine_cellar/batch_refresh_vivino",
@@ -1868,20 +1910,20 @@ export class WineCellarCard extends LitElement {
         ai_fallback: this._batchAiFallback ? "use" : "skip",
       });
       if (result.error) {
-        this._showToast(`Vivino Batch failed: ${result.error}`);
+        this._showToast(t("card.toast.vivino_batch_failed_reason", { error: result.error }));
       } else {
-        const parts = [`Vivino Batch complete! ${result.updated}/${result.total} updated`];
-        if (result.photos_updated) parts.push(`${result.photos_updated} photos updated`);
-        if (result.photos_kept) parts.push(`${result.photos_kept} kept`);
-        if (result.ai_fallback_used) parts.push(`${result.ai_fallback_used} used AI instead`);
+        const parts = [t("card.toast.vivino_batch_complete", { updated: result.updated, total: result.total })];
+        if (result.photos_updated) parts.push(tn("card.toast.photos_updated", result.photos_updated));
+        if (result.photos_kept) parts.push(tn("card.toast.photos_kept", result.photos_kept));
+        if (result.ai_fallback_used) parts.push(tn("card.toast.ai_used", result.ai_fallback_used));
         const unresolvedMismatch = (result.mismatched || 0) - (result.ai_fallback_used || 0);
-        if (unresolvedMismatch > 0) parts.push(`${unresolvedMismatch} no match at all`);
-        if (result.errors > 0) parts.push(`(${result.errors} errors)`);
+        if (unresolvedMismatch > 0) parts.push(tn("card.toast.no_match", unresolvedMismatch));
+        if (result.errors > 0) parts.push(tn("card.toast.errors", result.errors));
         this._showToast(parts.join(", "));
         await this._loadData();
       }
     } catch (err: any) {
-      this._showToast("Vivino Batch refresh failed.");
+      this._showToast(t("card.toast.vivino_batch_failed"));
     }
     this._batchVivino = false;
   }
@@ -1907,7 +1949,7 @@ export class WineCellarCard extends LitElement {
 
   private _conflictLabel(vid: string): string {
     const w = this._removalCandidates(vid)[0];
-    if (!w) return `Vivino wine ${vid}`;
+    if (!w) return t("card.conflict.label_fallback", { id: vid });
     return `${w.winery ? `${w.winery} — ` : ""}${w.name}${w.vintage ? ` (${w.vintage})` : ""}`;
   }
 
@@ -1928,22 +1970,22 @@ export class WineCellarCard extends LitElement {
       }
       this._vivinoConflicts = res.conflicts || [];
       this._conflictFocusVid = null;
-      this._showToast(`Vivino updated to ${target} bottle${target === 1 ? "" : "s"}.`);
+      this._showToast(tn("card.toast.vivino_updated", target));
       await this._loadData();
     } catch {
-      this._showToast("Failed to update Vivino.");
+      this._showToast(t("card.toast.vivino_update_failed"));
     } finally {
       this._conflictResolving = null;
     }
   }
 
   private _bottlePosition(wine: Wine): string {
-    if (!wine.cabinet_id) return "Unassigned";
+    if (!wine.cabinet_id) return t("location.unassigned");
     const cab = this._cabinets.find((c) => c.id === wine.cabinet_id);
-    const parts = [cab?.name || "Cabinet"];
-    if (wine.zone) parts.push(`zone ${wine.zone}`);
+    const parts = [cab?.name || t("card.position.cabinet_fallback")];
+    if (wine.zone) parts.push(t("card.position.zone", { zone: wine.zone }));
     else if (wine.row != null && wine.col != null) {
-      parts.push(`row ${Number(wine.row) + 1}, slot ${Number(wine.col) + 1}`);
+      parts.push(t("card.position.row_slot", { row: Number(wine.row) + 1, slot: Number(wine.col) + 1 }));
     }
     return parts.join(", ");
   }
@@ -1970,51 +2012,55 @@ export class WineCellarCard extends LitElement {
       );
       this._showToast(
         left > 0
-          ? `Bottle removed — ${left} more to choose`
-          : "Bottle removed — all Vivino removals resolved"
+          ? tn("card.toast.bottle_removed_more", left)
+          : t("card.toast.bottle_removed_all")
       );
       await this._loadData();
     } catch {
-      this._showToast("Failed to remove the bottle.");
+      this._showToast(t("card.toast.remove_bottle_failed"));
     }
   }
 
   private async _syncVivino() {
     this._vivinoSyncing = true;
-    const word = this._vivinoSyncMode ? "sync" : "import";
+    const sync = this._vivinoSyncMode;
     this._showToast(
-      this._vivinoSyncMode
-        ? "Syncing your Vivino cellar & wishlist..."
-        : "Importing your Vivino cellar & wishlist..."
+      sync
+        ? t("card.toast.vivino_syncing")
+        : t("card.toast.vivino_importing")
     );
     try {
       const result = await this.hass.callWS({
         type: "wine_cellar/sync_vivino",
       });
       if (result.error) {
-        this._showToast(`Vivino ${word} failed: ${result.error}`);
+        this._showToast(
+          sync
+            ? t("card.toast.vivino_sync_failed_reason", { error: result.error })
+            : t("card.toast.vivino_import_failed_reason", { error: result.error })
+        );
       } else {
         const bottles = (result.cellar_imported || 0) + (result.my_wines_imported || 0);
         const parts = [
-          `Vivino ${word} complete! ${bottles} bottle${bottles === 1 ? "" : "s"} imported`,
+          sync ? tn("card.toast.vivino_sync_complete", bottles) : tn("card.toast.vivino_import_complete", bottles),
         ];
         if (result.cellar_removed > 0) {
-          parts.push(`· ${result.cellar_removed} bottle${result.cellar_removed === 1 ? "" : "s"} removed`);
+          parts.push(tn("card.toast.sync_removed", result.cellar_removed));
         }
-        if (result.wishlist_imported > 0) parts.push(`+ ${result.wishlist_imported} to buy list`);
-        if (result.cellar_pushed > 0) parts.push(`(${result.cellar_pushed} pushed to Vivino)`);
+        if (result.wishlist_imported > 0) parts.push(tn("card.toast.sync_wishlist", result.wishlist_imported));
+        if (result.cellar_pushed > 0) parts.push(tn("card.toast.sync_pushed", result.cellar_pushed));
         if (result.cellar_removal_choices > 0) {
-          parts.push(`— ${result.cellar_removal_choices} removal${result.cellar_removal_choices === 1 ? "" : "s"} need your choice`);
+          parts.push(tn("card.toast.sync_removal_choices", result.cellar_removal_choices));
         }
         if (result.cellar_conflicts > 0) {
-          parts.push(`— ${result.cellar_conflicts} conflict${result.cellar_conflicts === 1 ? "" : "s"} need your decision`);
+          parts.push(tn("card.toast.sync_conflicts", result.cellar_conflicts));
         }
-        if (result.errors?.length) parts.push(`(${result.errors.length} errors)`);
+        if (result.errors?.length) parts.push(tn("card.toast.errors", result.errors.length));
         this._showToast(parts.join(" "));
         await this._loadData();
       }
     } catch (err: any) {
-      this._showToast(`Vivino ${word} failed.`);
+      this._showToast(sync ? t("card.toast.vivino_sync_failed") : t("card.toast.vivino_import_failed"));
     }
     this._vivinoSyncing = false;
   }
@@ -2032,18 +2078,18 @@ export class WineCellarCard extends LitElement {
         type: "wine_cellar/remove_from_buy_list",
         item_id: itemId,
       });
-      this._showToast("Removed from buy list");
+      this._showToast(t("card.toast.removed_from_buy_list"));
       await this._loadData();
     } catch (err) {
       console.error("Failed to remove from buy list", err);
-      this._showToast("Failed to remove from buy list");
+      this._showToast(t("card.toast.remove_from_buy_list_failed"));
     }
   }
 
   private _startMoveBuyListItem(item: Wine) {
     this._movingBuyListItem = item;
     this._activeTab = "all";
-    this._showToast(`Tap a cell to place "${item.name}"`);
+    this._showToast(t("card.toast.tap_to_place", { name: item.name }));
   }
 
   private async _executeMoveTocellar(cabinetId: string, row: number | null, col: number | null, zone: string, depth = 0) {
@@ -2060,12 +2106,12 @@ export class WineCellarCard extends LitElement {
       });
       const moved = result?.wine?.id;
       if (zone && moved) await this._placeOnTopOfBin(cabinetId, zone, [moved]);
-      this._showToast(`Moved "${this._movingBuyListItem.name}" to cellar`);
+      this._showToast(t("card.toast.moved_to_cellar", { name: this._movingBuyListItem.name }));
       this._movingBuyListItem = null;
       await this._loadData();
     } catch (err) {
       console.error("Failed to move to cellar:", err);
-      this._showToast("Failed to move to cellar");
+      this._showToast(t("card.toast.move_to_cellar_failed"));
     }
   }
 
@@ -2104,7 +2150,7 @@ export class WineCellarCard extends LitElement {
     if (this._loading) {
       return html`
         <ha-card>
-          <div class="loading">Loading wine cellar...</div>
+          <div class="loading">${t("card.loading")}</div>
         </ha-card>
       `;
     }
@@ -2124,7 +2170,7 @@ export class WineCellarCard extends LitElement {
             <span class="title-icon">🍷</span>
             <div class="title-text">
               <div>${title}</div>
-              <div class="title-credit">originally created by @BaconWappedBitcoin</div>
+              <div class="title-credit">${t("card.credit", { author: "@BaconWappedBitcoin" })}</div>
             </div>
           </div>
           <div class="header-actions">
@@ -2133,20 +2179,20 @@ export class WineCellarCard extends LitElement {
                 class="btn btn-primary"
                 style="font-size: 0.8em; padding: 5px 10px; background: #1565c0;"
                 @click=${this._batchAnalyzeWines}
-                title="Full AI analysis on all wines (disposition, ratings, price, description)"
+                title=${t("card.header.ai_batch_title")}
                 ?disabled=${this._analyzing || this._batchVivino}
               >
-                ${this._analyzing ? "AI Scanning..." : "🤖 AI Batch Scan"}
+                ${this._analyzing ? t("card.header.ai_scanning") : `🤖 ${t("card.header.ai_batch_scan")}`}
               </button>
             ` : nothing}
             <button
               class="btn btn-primary"
               style="font-size: 0.8em; padding: 5px 10px; background: #8e24aa;"
               @click=${this._batchRefreshVivino}
-              title="Refresh all wines from Vivino (ratings, price, description)"
+              title=${t("card.header.vivino_batch_title")}
               ?disabled=${this._batchVivino || this._analyzing}
             >
-              ${this._batchVivino ? "Vivino Scanning..." : "🍇 Vivino Batch Scan"}
+              ${this._batchVivino ? t("card.header.vivino_scanning") : `🍇 ${t("card.header.vivino_batch_scan")}`}
             </button>
             ${this._hasVivinoAccount ? html`
               <button
@@ -2154,13 +2200,13 @@ export class WineCellarCard extends LitElement {
                 style="font-size: 0.8em; padding: 5px 10px; background: #b71c1c;"
                 @click=${this._syncVivino}
                 title=${this._vivinoSyncMode
-                  ? "Two-way sync: import from Vivino and push your Cork Dork changes back"
-                  : "Import your Vivino cellar and wishlist into Cork Dork (never writes to Vivino)"}
+                  ? t("card.header.vivino_sync_title")
+                  : t("card.header.vivino_import_title")}
                 ?disabled=${this._vivinoSyncing || this._batchVivino || this._analyzing}
               >
                 ${this._vivinoSyncing
-                  ? (this._vivinoSyncMode ? "Vivino Syncing..." : "Vivino Importing...")
-                  : (this._vivinoSyncMode ? "🔄 Vivino Sync" : "⬇️ Vivino Import")}
+                  ? (this._vivinoSyncMode ? t("card.header.vivino_syncing") : t("card.header.vivino_importing"))
+                  : (this._vivinoSyncMode ? `🔄 ${t("card.header.vivino_sync")}` : `⬇️ ${t("card.header.vivino_import")}`)}
               </button>
             ` : nothing}
             ${this._hasGemini ? html`
@@ -2168,18 +2214,18 @@ export class WineCellarCard extends LitElement {
                 class="btn btn-primary"
                 style="font-size: 0.8em; padding: 5px 10px; background: #00695c;"
                 @click=${() => (this._showWineList = true)}
-                title="Scan a wine list or receipt for ratings and value"
+                title=${t("card.header.scan_list_title")}
               >
-                🍽️ Scan List
+                🍽️ ${t("card.header.scan_list")}
               </button>
             ` : nothing}
             <button
               class="btn btn-primary"
               style="font-size: 0.8em; padding: 5px 10px; background: #37474f;"
               @click=${() => (this._showInventory = true)}
-              title="Browse full cellar inventory"
+              title=${t("card.header.inventory_title")}
             >
-              📦 Inventory
+              📦 ${t("card.header.inventory")}
             </button>
             <button
               class="btn btn-primary"
@@ -2188,7 +2234,7 @@ export class WineCellarCard extends LitElement {
                 this._showAddDialog = true;
               }}
             >
-              + Add Wine
+              + ${t("card.header.add_wine")}
             </button>
           </div>
         </div>
@@ -2197,8 +2243,8 @@ export class WineCellarCard extends LitElement {
         ${this._copiedWine
           ? html`
               <div class="copy-banner">
-                <span>📋 Copying "${this._copiedWine.name}" — tap empty cells or bulk/box zones to place copies</span>
-                <button @click=${() => (this._copiedWine = null)}>✕ Done</button>
+                <span>📋 ${t("card.banner.copying", { name: this._copiedWine.name })}</span>
+                <button @click=${() => (this._copiedWine = null)}>✕ ${t("common.done")}</button>
               </div>
             `
           : nothing}
@@ -2207,8 +2253,8 @@ export class WineCellarCard extends LitElement {
         ${this._movingWine
           ? html`
               <div class="copy-banner">
-                <span>📦 Moving "${this._movingWine.name}" — tap a cell to place it</span>
-                <button @click=${() => (this._movingWine = null)}>✕ Cancel</button>
+                <span>📦 ${t("card.banner.moving", { name: this._movingWine.name })}</span>
+                <button @click=${() => (this._movingWine = null)}>✕ ${t("common.cancel")}</button>
               </div>
             `
           : nothing}
@@ -2217,8 +2263,8 @@ export class WineCellarCard extends LitElement {
         ${this._movingBuyListItem
           ? html`
               <div class="buy-list-banner">
-                <span>🛒 Placing "${this._movingBuyListItem.name}" — tap a cell in your cellar</span>
-                <button @click=${() => (this._movingBuyListItem = null)}>✕ Cancel</button>
+                <span>🛒 ${t("card.banner.placing", { name: this._movingBuyListItem.name })}</span>
+                <button @click=${() => (this._movingBuyListItem = null)}>✕ ${t("common.cancel")}</button>
               </div>
             `
           : nothing}
@@ -2229,25 +2275,25 @@ export class WineCellarCard extends LitElement {
               <div class="stats-bar">
                 <div class="stat">
                   <span class="stat-value">${this._stats.total_bottles}</span>
-                  bottles
+                  ${tn("card.stats.bottles", this._stats.total_bottles)}
                 </div>
                 <div class="stat">
                   <span class="stat-value">${this._stats.total_capacity}</span>
-                  capacity
+                  ${t("card.stats.capacity")}
                 </div>
                 <div class="stat">
                   <span class="stat-value">${this._stats.available_slots}</span>
-                  available
+                  ${t("card.stats.available")}
                 </div>
                 ${this._arrangementFindings.length
                   ? html`
                       <div
                         class="stat stat-action"
-                        title="Suggestions read from where your bottles already are"
+                        title=${t("card.stats.tidy_ups_title")}
                         @click=${() => (this._showArrangement = true)}
                       >
                         <span class="stat-value">🧹 ${this._arrangementFindings.length}</span>
-                        ${this._arrangementFindings.length === 1 ? "tidy-up" : "tidy-ups"}
+                        ${tn("card.stats.tidy_ups", this._arrangementFindings.length)}
                       </div>
                     `
                   : nothing}
@@ -2255,7 +2301,7 @@ export class WineCellarCard extends LitElement {
                   ? html`
                       <div class="stat">
                         <span class="stat-value">${this._metadataCurrency} ${this._stats.total_value.toLocaleString()}</span>
-                        value
+                        ${t("card.stats.value")}
                         ${this._stats.total_cost
                           ? html`<span style="font-size:0.75em;color:${this._stats.total_value - this._stats.total_cost >= 0 ? '#2e7d32' : '#c62828'}">${this._stats.total_value - this._stats.total_cost >= 0 ? '+' : ''}${this._metadataCurrency} ${(this._stats.total_value - this._stats.total_cost).toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 0})}</span>`
                           : nothing}
@@ -2272,7 +2318,7 @@ export class WineCellarCard extends LitElement {
             class="tab ${this._activeTab === "all" ? "active" : ""}"
             @click=${() => (this._activeTab = "all")}
           >
-            All Sections
+            ${t("card.tabs.all_sections")}
           </button>
           ${this._cabinets.map(
             (cab) => html`
@@ -2292,7 +2338,7 @@ export class WineCellarCard extends LitElement {
                   @click=${() => (this._activeTab = "unassigned")}
                   style="${this._activeTab !== "unassigned" ? "border-color: #e65100; color: #e65100;" : ""}"
                 >
-                  Unassigned (${unassignedWines.length})
+                  ${t("card.tabs.unassigned", { count: unassignedWines.length })}
                 </button>
               `
             : nothing}
@@ -2301,19 +2347,19 @@ export class WineCellarCard extends LitElement {
             @click=${() => (this._activeTab = "buy-list")}
             style="${this._activeTab === "buy-list" ? "border-color: #e65100; color: #e65100;" : ""}"
           >
-            Buy List (${this._buyList.length})
+            ${t("card.tabs.buy_list", { count: this._buyList.length })}
           </button>
           <button
             class="tab manage-racks-btn"
             @click=${() => (this._showRackSettings = true)}
           >
-            Manage Racks
+            ${t("card.tabs.manage_racks")}
           </button>
           <button
             class="tab settings-tab-btn"
             @click=${() => (this._showVivinoAiSettings = true)}
           >
-            ⚙️ Vivino/AI Settings
+            ⚙️ ${t("card.tabs.settings")}
           </button>
         </div>
 
@@ -2328,7 +2374,7 @@ export class WineCellarCard extends LitElement {
         ${Object.keys(this._pendingRemovals).length > 0 || this._vivinoConflicts.length > 0 ? html`
           <div class="removal-panel">
             ${Object.keys(this._pendingRemovals).length > 0 ? html`
-              <div class="removal-panel-title">🍷 Vivino removed bottles — pick which ones to remove here</div>
+              <div class="removal-panel-title">🍷 ${t("card.removal.title")}</div>
               ${Object.entries(this._pendingRemovals).map(([vid, entry]: [string, any]) => html`
                 <div
                   class="removal-entry ${this._removalFocusVid === vid ? "active" : ""}"
@@ -2337,16 +2383,16 @@ export class WineCellarCard extends LitElement {
                     if (this._removalFocusVid) this._conflictFocusVid = null;
                   }}
                 >
-                  <span>${entry.winery ? `${entry.winery} — ` : ""}${entry.name || "Unknown wine"}${entry.vintage ? ` (${entry.vintage})` : ""}</span>
-                  <span class="removal-count">choose ${entry.count}</span>
+                  <span>${entry.winery ? `${entry.winery} — ` : ""}${entry.name || t("card.removal.unknown_wine")}${entry.vintage ? ` (${entry.vintage})` : ""}</span>
+                  <span class="removal-count">${t("card.removal.choose", { count: entry.count })}</span>
                 </div>
               `)}
               ${this._removalFocusVid ? html`
-                <div class="removal-hint">Candidates are ringed in orange below — click the bottle that is actually gone.</div>
+                <div class="removal-hint">${t("card.removal.hint")}</div>
               ` : nothing}
             ` : nothing}
             ${this._vivinoConflicts.length > 0 ? html`
-              <div class="removal-panel-title conflict-title">⚠️ Sync conflicts — both sides changed; you decide the truth</div>
+              <div class="removal-panel-title conflict-title">⚠️ ${t("card.conflict.title")}</div>
               ${this._vivinoConflicts.map((c: any) => {
                 const vid = String(c.vintage_id);
                 const cdNow = this._removalCandidates(vid).length;
@@ -2360,11 +2406,11 @@ export class WineCellarCard extends LitElement {
                     }}
                   >
                     <span>${this._conflictLabel(vid)}</span>
-                    <span class="removal-count">Vivino: ${c.vivino} · here: ${cdNow}</span>
+                    <span class="removal-count">${t("card.conflict.counts", { vivino: c.vivino, here: cdNow })}</span>
                   </div>
                   ${active ? html`
                     <div class="removal-hint">
-                      Your bottles are ringed below. Correct them if needed (open a bottle to remove it, paste to add), then confirm:
+                      ${t("card.conflict.hint")}
                     </div>
                     <button
                       class="btn btn-primary conflict-confirm"
@@ -2374,8 +2420,8 @@ export class WineCellarCard extends LitElement {
                         this._conflictConfirmVid = vid;
                       }}
                     >${this._conflictResolving === vid
-                      ? "Syncing to Vivino..."
-                      : `Cork Dork is right — set Vivino to ${cdNow}`}</button>
+                      ? t("card.conflict.syncing")
+                      : t("card.conflict.confirm_button", { count: cdNow })}</button>
                   ` : nothing}
                 `;
               })}
@@ -2401,7 +2447,7 @@ export class WineCellarCard extends LitElement {
                           @wine-drop=${this._onWineDrop}
                           @wine-longpress=${(e: CustomEvent) => {
                             this._movingWine = e.detail.wine;
-                            this._showToast(`Tap a cell to move "${e.detail.wine.name}"`);
+                            this._showToast(t("card.toast.tap_to_move", { name: e.detail.wine.name }));
                           }}
                         ></cabinet-grid>
                       `
@@ -2423,7 +2469,7 @@ export class WineCellarCard extends LitElement {
                             @wine-longpress=${(e: CustomEvent) => {
                               this._activeTab = "all";
                               this._movingWine = e.detail.wine;
-                              this._showToast(`Tap a cell to move "${e.detail.wine.name}"`);
+                              this._showToast(t("card.toast.tap_to_move", { name: e.detail.wine.name }));
                             }}
                           ></cabinet-grid>
                         `
@@ -2433,7 +2479,7 @@ export class WineCellarCard extends LitElement {
                 ? html`
                     <div style="padding: 8px 16px 2px">
                       <div style="font-size: 0.9em; font-weight: 600; color: var(--wc-text-secondary); margin-bottom: 4px">
-                        📦 Unassigned (${unassignedWines.length})
+                        📦 ${t("card.tabs.unassigned", { count: unassignedWines.length })}
                       </div>
                     </div>
                     <div class="wine-list" style="border-top: 1px solid var(--wc-border)">
@@ -2458,7 +2504,7 @@ export class WineCellarCard extends LitElement {
                                   ${wine.rating ? ` · ★${wine.rating}` : ""}
                                 </div>
                               </div>
-                              <div class="wine-list-location" style="color:#e65100">Unassigned</div>
+                              <div class="wine-list-location" style="color:#e65100">${t("location.unassigned")}</div>
                             </div>
                           `;
                         })}
@@ -2477,10 +2523,10 @@ export class WineCellarCard extends LitElement {
                       <div class="empty-state">
                         <div class="empty-state-icon">🛒</div>
                         <div style="font-weight: 500; margin-bottom: 4px">
-                          Your buy list is empty
+                          ${t("card.buy_list.empty")}
                         </div>
                         <div style="font-size: 0.9em">
-                          Use 🛒 Buy List in Add Wine, or 🛒 Buy in the list scanner
+                          ${t("card.buy_list.empty_hint")}
                         </div>
                       </div>
                     `
@@ -2508,14 +2554,14 @@ export class WineCellarCard extends LitElement {
                             <button
                               class="bl-cellar-btn"
                               @click=${(e: Event) => { e.stopPropagation(); this._startMoveBuyListItem(item); }}
-                              title="Move to cellar"
+                              title=${t("card.buy_list.move_to_cellar_title")}
                             >
-                              + Cellar
+                              + ${t("card.buy_list.cellar_button")}
                             </button>
                             <button
                               class="bl-remove-btn"
                               @click=${(e: Event) => { e.stopPropagation(); this._removeBuyListItem(item.id); }}
-                              title="Remove from buy list"
+                              title=${t("card.buy_list.remove_title")}
                             >
                               ✕
                             </button>
@@ -2532,7 +2578,7 @@ export class WineCellarCard extends LitElement {
           ? html`
               <div class="wine-list">
                 <div style="padding: 12px 16px 4px; font-size: 0.85em; color: var(--wc-text-secondary)">
-                  These wines are not assigned to any rack. Tap a wine to view details, then use Move to place it.
+                  ${t("card.unassigned_hint")}
                 </div>
                 ${unassignedWines.map((wine) => {
                     const typeColor = WINE_TYPE_COLORS[wine.type as WineType] || WINE_TYPE_COLORS.red;
@@ -2560,14 +2606,14 @@ export class WineCellarCard extends LitElement {
                                   wine.disposition === "H" ? "#1565c0" :
                                   wine.disposition === "P" ? "#c62828" : "inherit"
                                 }">${
-                                  wine.disposition === "D" ? "Drink" :
-                                  wine.disposition === "H" ? "Hold" :
-                                  wine.disposition === "P" ? "Past Peak" : ""
+                                  wine.disposition === "D" ? t("card.disposition.drink") :
+                                  wine.disposition === "H" ? t("card.disposition.hold") :
+                                  wine.disposition === "P" ? t("card.disposition.past_peak") : ""
                                 }</span>`
                               : nothing}
                           </div>
                         </div>
-                        <div class="wine-list-location">Unassigned</div>
+                        <div class="wine-list-location">${t("location.unassigned")}</div>
                       </div>
                     `;
                   })}
@@ -2582,13 +2628,13 @@ export class WineCellarCard extends LitElement {
                 ${filteredWines.length === 0
                   ? html`
                       <div class="empty-state">
-                        <div>No wines match your search</div>
+                        <div>${t("card.no_matches")}</div>
                       </div>
                     `
                   : filteredWines.map((wine) => {
                       const cabinetName =
                         this._cabinets.find((c) => c.id === wine.cabinet_id)
-                          ?.name || "Unassigned";
+                          ?.name || t("location.unassigned");
                       return html`
                         <div
                           class="wine-list-item"
@@ -2625,9 +2671,9 @@ export class WineCellarCard extends LitElement {
                                     wine.disposition === "H" ? "#1565c0" :
                                     wine.disposition === "P" ? "#c62828" : "inherit"
                                   }">${
-                                    wine.disposition === "D" ? "Drink" :
-                                    wine.disposition === "H" ? "Hold" :
-                                    wine.disposition === "P" ? "Past Peak" : ""
+                                    wine.disposition === "D" ? t("card.disposition.drink") :
+                                    wine.disposition === "H" ? t("card.disposition.hold") :
+                                    wine.disposition === "P" ? t("card.disposition.past_peak") : ""
                                   }</span>`
                                 : nothing}
                             </div>
@@ -2646,10 +2692,10 @@ export class WineCellarCard extends LitElement {
               <div class="empty-state">
                 <div class="empty-state-icon">🍾</div>
                 <div style="font-weight: 500; margin-bottom: 4px">
-                  Your cellar is empty
+                  ${t("card.empty_title")}
                 </div>
                 <div style="font-size: 0.9em">
-                  Tap "Add Wine" to start building your collection
+                  ${t("card.empty_hint")}
                 </div>
               </div>
             `
@@ -2659,21 +2705,21 @@ export class WineCellarCard extends LitElement {
         ${this._removalConfirmWine ? html`
           <div class="dialog-overlay" @click=${() => (this._removalConfirmWine = null)}>
             <div class="dialog" style="max-width:340px;padding:24px;text-align:center" @click=${(e: Event) => e.stopPropagation()}>
-              <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">Remove this bottle?</h3>
+              <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">${t("card.removal_confirm.title")}</h3>
               <p style="margin:0 0 4px;font-size:0.9em;color:var(--wc-text)">
                 ${this._removalConfirmWine.winery ? `${this._removalConfirmWine.winery} — ` : ""}${this._removalConfirmWine.name}${this._removalConfirmWine.vintage ? ` (${this._removalConfirmWine.vintage})` : ""}
               </p>
               <p style="margin:0 0 16px;font-size:0.8em;color:var(--wc-text-secondary)">
-                ${this._bottlePosition(this._removalConfirmWine)} · removed on Vivino, archived to history here
+                ${t("card.removal_confirm.position", { position: this._bottlePosition(this._removalConfirmWine) })}
               </p>
               <div style="display:flex;flex-direction:column;gap:8px">
                 <button class="btn btn-primary" style="background:#e65100" @click=${this._confirmRemovalChoice}>
-                  Remove this bottle
+                  ${t("card.removal_confirm.button")}
                 </button>
                 <button
                   style="padding:8px 16px;border-radius:20px;border:1px solid var(--wc-border);background:transparent;color:var(--wc-text);cursor:pointer;font-size:0.85em"
                   @click=${() => (this._removalConfirmWine = null)}
-                >Cancel</button>
+                >${t("common.cancel")}</button>
               </div>
             </div>
           </div>
@@ -2681,21 +2727,21 @@ export class WineCellarCard extends LitElement {
         ${this._conflictConfirmVid ? html`
           <div class="dialog-overlay" @click=${() => (this._conflictConfirmVid = null)}>
             <div class="dialog" style="max-width:360px;padding:24px;text-align:center" @click=${(e: Event) => e.stopPropagation()}>
-              <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">Sync this count to Vivino?</h3>
+              <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">${t("card.conflict.confirm_title")}</h3>
               <p style="margin:0 0 4px;font-size:0.9em;color:var(--wc-text)">
                 ${this._conflictLabel(this._conflictConfirmVid)}
               </p>
               <p style="margin:0 0 16px;font-size:0.8em;color:var(--wc-text-secondary)">
-                Vivino will be set to ${this._removalCandidates(this._conflictConfirmVid).length} bottle${this._removalCandidates(this._conflictConfirmVid).length === 1 ? "" : "s"} — the count in Cork Dork right now. The adjustment shows up in your Vivino cellar history and can be undone there.
+                ${tn("card.conflict.confirm_body", this._removalCandidates(this._conflictConfirmVid).length)}
               </p>
               <div style="display:flex;flex-direction:column;gap:8px">
                 <button class="btn btn-primary" style="background:#e65100" @click=${this._confirmConflictResolution}>
-                  Yes — update Vivino
+                  ${t("card.conflict.confirm_yes")}
                 </button>
                 <button
                   style="padding:8px 16px;border-radius:20px;border:1px solid var(--wc-border);background:transparent;color:var(--wc-text);cursor:pointer;font-size:0.85em"
                   @click=${() => (this._conflictConfirmVid = null)}
-                >Cancel</button>
+                >${t("common.cancel")}</button>
               </div>
             </div>
           </div>
@@ -2703,9 +2749,9 @@ export class WineCellarCard extends LitElement {
         ${this._showBatchVivinoConfirm ? html`
           <div class="dialog-overlay" @click=${() => (this._showBatchVivinoConfirm = false)}>
             <div class="dialog" style="max-width:340px;padding:24px;text-align:center" @click=${(e: Event) => e.stopPropagation()}>
-              <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">Vivino Batch Scan</h3>
+              <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">${t("card.header.vivino_batch_scan")}</h3>
               <p style="margin:0 0 16px;font-size:0.85em;color:var(--wc-text-secondary)">
-                Some wines already have a photo. What should happen to those photos?
+                ${t("card.vivino_batch.photos_question")}
               </p>
               ${this._hasGemini ? html`
                 <label style="display:flex;align-items:center;gap:6px;justify-content:center;font-size:0.8em;color:var(--wc-text-secondary);margin-bottom:16px;cursor:pointer">
@@ -2714,21 +2760,21 @@ export class WineCellarCard extends LitElement {
                     .checked=${this._batchAiFallback}
                     @change=${(e: Event) => (this._batchAiFallback = (e.target as HTMLInputElement).checked)}
                   />
-                  Try AI for wines with no confident Vivino match
+                  ${t("card.vivino_batch.ai_fallback")}
                 </label>
               ` : nothing}
               <div style="display:flex;flex-direction:column;gap:8px">
                 <button class="btn btn-primary" style="background:#8e24aa" @click=${() => this._runBatchVivino("keep")}>
-                  Keep My Existing Photos
+                  ${t("card.vivino_batch.keep_photos")}
                 </button>
                 <button
                   style="padding:8px 16px;border-radius:20px;border:1px solid var(--wc-border);background:transparent;color:var(--wc-text);cursor:pointer;font-size:0.85em"
                   @click=${() => this._runBatchVivino("replace")}
-                >Replace With Vivino Photos</button>
+                >${t("card.vivino_batch.replace_photos")}</button>
                 <button
                   style="margin-top:4px;padding:6px 16px;border-radius:16px;border:none;background:var(--wc-hover);color:var(--wc-text-secondary);cursor:pointer;font-size:0.8em"
                   @click=${() => (this._showBatchVivinoConfirm = false)}
-                >Cancel</button>
+                >${t("common.cancel")}</button>
               </div>
             </div>
           </div>
@@ -2738,18 +2784,18 @@ export class WineCellarCard extends LitElement {
         ${this._showBatchAiConfirm ? html`
           <div class="dialog-overlay" @click=${() => (this._showBatchAiConfirm = false)}>
             <div class="dialog" style="max-width:340px;padding:24px;text-align:center" @click=${(e: Event) => e.stopPropagation()}>
-              <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">Run AI Batch Scan?</h3>
+              <h3 style="margin:0 0 4px;font-size:1em;color:var(--wc-text)">${t("card.ai_batch.confirm_title")}</h3>
               <p style="margin:0 0 16px;font-size:0.85em;color:var(--wc-text-secondary)">
-                This will run a full AI analysis on all ${this._wines.length} wines, one API call per bottle. It may take a while and use significant AI quota.
+                ${tn("card.ai_batch.confirm_body", this._wines.length)}
               </p>
               <div style="display:flex;flex-direction:column;gap:8px">
                 <button class="btn btn-primary" style="background:#1565c0" @click=${this._runBatchAnalyzeWines}>
-                  Run on ${this._wines.length} Wines
+                  ${tn("card.ai_batch.run", this._wines.length)}
                 </button>
                 <button
                   style="margin-top:4px;padding:6px 16px;border-radius:16px;border:none;background:var(--wc-hover);color:var(--wc-text-secondary);cursor:pointer;font-size:0.8em"
                   @click=${() => (this._showBatchAiConfirm = false)}
-                >Cancel</button>
+                >${t("common.cancel")}</button>
               </div>
             </div>
           </div>
@@ -2783,7 +2829,7 @@ export class WineCellarCard extends LitElement {
             this._depthPanelOpen = false;
             this._activeTab = "all";
             this._movingWine = e.detail.wine;
-            this._showToast(`Tap a cell to move "${e.detail.wine.name}"`);
+            this._showToast(t("card.toast.tap_to_move", { name: e.detail.wine.name }));
           }}
         ></wine-detail-dialog>
 
@@ -2853,7 +2899,7 @@ export class WineCellarCard extends LitElement {
             this._depthPanelOpen = false;
             this._activeTab = "all";
             this._movingWine = e.detail.wine;
-            this._showToast(`Tap a cell to move "${e.detail.wine.name}"`);
+            this._showToast(t("card.toast.tap_to_move", { name: e.detail.wine.name }));
           }}
           @remove-wine=${this._onRemoveWine}
         ></inventory-dialog>
@@ -2888,9 +2934,9 @@ export class WineCellarCard extends LitElement {
               <div class="depth-panel open">
                 <div class="depth-panel-header">
                   <span class="depth-panel-title">
-                    Row ${(this._depthPanelRow ?? 0) + 1}, Col ${(this._depthPanelCol ?? 0) + 1}
+                    ${t("card.depth_panel.title", { row: (this._depthPanelRow ?? 0) + 1, col: (this._depthPanelCol ?? 0) + 1 })}
                     <span class="depth-panel-subtitle">
-                      ${this._depthPanelWines.length}/${this._depthPanelMaxDepth} deep
+                      ${t("card.depth_panel.deep", { count: this._depthPanelWines.length, max: this._depthPanelMaxDepth })}
                     </span>
                   </span>
                   <button class="depth-panel-close" @click=${this._closeDepthPanel}>✕</button>
@@ -2919,7 +2965,7 @@ export class WineCellarCard extends LitElement {
                                 <div class="depth-slot-info">
                                   <div class="depth-slot-name">${wine.name}</div>
                                   <div class="depth-slot-meta">
-                                    ${wine.vintage || "NV"}
+                                    ${wine.vintage || t("card.nv")}
                                     ${wine.rating ? html` · ★${wine.rating}` : nothing}
                                     ${wine.price ? html` · ${this._metadataCurrency} ${wine.price}` : nothing}
                                   </div>
@@ -2929,7 +2975,7 @@ export class WineCellarCard extends LitElement {
                           : html`
                               <div class="depth-slot-empty">
                                 <span class="depth-slot-plus">+</span>
-                                <span>Empty</span>
+                                <span>${t("card.slot_empty")}</span>
                               </div>
                             `}
                       </div>
@@ -2952,8 +2998,9 @@ export class WineCellarCard extends LitElement {
                       : nothing}
                     ${this._zonePanelName}
                     <span class="depth-panel-subtitle">
-                      ${this._zonePanelWines.length}/${this._zonePanelCapacity}
-                      ${this._zonePanelType === "box" ? "bottles" : "stored"}
+                      ${this._zonePanelType === "box"
+                        ? t("card.zone_panel.bottles", { count: this._zonePanelWines.length, capacity: this._zonePanelCapacity })
+                        : t("card.zone_panel.stored", { count: this._zonePanelWines.length, capacity: this._zonePanelCapacity })}
                     </span>
                   </span>
                   <span class="depth-panel-actions">
@@ -2961,10 +3008,10 @@ export class WineCellarCard extends LitElement {
                       ? html`<button
                           class="depth-panel-sort"
                           ?disabled=${this._zoneSorting}
-                          title="Renumber the slots to match when bottles were added"
+                          title=${t("card.zone_panel.sort_title")}
                           @click=${() => (this._confirmZoneSort = true)}
                         >
-                          ${this._zoneSorting ? "Sorting…" : "↕ Sort by date"}
+                          ${this._zoneSorting ? t("card.zone_panel.sorting") : `↕ ${t("card.zone_panel.sort_by_date")}`}
                         </button>`
                       : nothing}
                     <button class="depth-panel-close" @click=${this._closeZonePanel}>✕</button>
@@ -2973,26 +3020,24 @@ export class WineCellarCard extends LitElement {
                 ${this._confirmZoneSort
                   ? html`
                       <div class="depth-panel-confirm">
-                        <strong>Reorder by date added?</strong>
+                        <strong>${t("card.zone_panel.sort_confirm_title")}</strong>
                         <span>
-                          Every bottle in ${this._zonePanelName} moves to a slot matching when
-                          it was added. Any order you arranged by hand is lost. Slot 1 is the
-                          most accessible position.
+                          ${t("card.zone_panel.sort_confirm_body", { zone: this._zonePanelName })}
                         </span>
                         <span class="depth-panel-confirm-btns">
-                          <button @click=${() => (this._confirmZoneSort = false)}>Cancel</button>
+                          <button @click=${() => (this._confirmZoneSort = false)}>${t("common.cancel")}</button>
                           <button
-                            title="Slot 1 holds the bottle that has been in this bin longest — for a bin you fill in a row"
+                            title=${t("card.zone_panel.oldest_first_title")}
                             @click=${() => this._sortZoneByDateAdded("oldest")}
                           >
-                            Oldest first
+                            ${t("card.zone_panel.oldest_first")}
                           </button>
                           <button
                             class="primary"
-                            title="Slot 1 holds the bottle you added last — for a bin you stack, where the newest sits on top"
+                            title=${t("card.zone_panel.newest_first_title")}
                             @click=${() => this._sortZoneByDateAdded("newest")}
                           >
-                            Newest first
+                            ${t("card.zone_panel.newest_first")}
                           </button>
                         </span>
                       </div>
@@ -3023,10 +3068,10 @@ export class WineCellarCard extends LitElement {
                             >
                               <span
                                 class="depth-slot-delete"
-                                title="Delete this slot"
+                                title=${t("card.delete_slot_title")}
                                 @click=${(e: Event) => { e.stopPropagation(); this._deleteZoneSlot(slotIdx); }}
                               >✕</span>
-                              <div class="depth-slot-label">Slot ${slotIdx + 1}</div>
+                              <div class="depth-slot-label">${t("card.slot", { n: slotIdx + 1 })}</div>
                               ${wine
                                 ? html`
                                     <div class="depth-slot-wine" style="border-left: 4px solid ${typeColor}">
@@ -3039,7 +3084,7 @@ export class WineCellarCard extends LitElement {
                                       <div class="depth-slot-info">
                                         <div class="depth-slot-name">${wine.name}</div>
                                         <div class="depth-slot-meta">
-                                          ${wine.vintage || "NV"}
+                                          ${wine.vintage || t("card.nv")}
                                           ${wine.rating ? html` · ★${wine.rating}` : nothing}
                                           ${wine.price ? html` · ${this._metadataCurrency} ${wine.price}` : nothing}
                                         </div>
@@ -3049,14 +3094,14 @@ export class WineCellarCard extends LitElement {
                                 : html`
                                     <div class="depth-slot-empty">
                                       <span class="depth-slot-plus">+</span>
-                                      <span>Empty</span>
+                                      <span>${t("card.slot_empty")}</span>
                                     </div>
                                   `}
                             </div>
                           `;
                         })}
                         <div class="depth-panel-grow" @click=${this._addBulkSlot}>
-                          <span class="depth-slot-plus">+</span> Add Slot
+                          <span class="depth-slot-plus">+</span> ${t("card.add_slot")}
                         </div>
                       `
                     : html`
@@ -3070,7 +3115,7 @@ export class WineCellarCard extends LitElement {
                             return html`
                               ${boxes.length > 1
                                 ? html`<div style="font-size:0.75em;font-weight:600;color:var(--wc-text-secondary);padding:8px 0 2px;${bi > 0 ? "border-top:1px solid var(--wc-border);margin-top:4px;" : ""}">
-                                    Box ${bi + 1} (${boxSize}-pack)
+                                    ${t("card.zone_panel.box_header", { n: bi + 1, size: boxSize })}
                                   </div>`
                                 : nothing}
                               ${Array.from({ length: boxSize }, (_, slotInBox) => {
@@ -3095,10 +3140,10 @@ export class WineCellarCard extends LitElement {
                                   >
                                     <span
                                       class="depth-slot-delete"
-                                      title="Delete this slot"
+                                      title=${t("card.delete_slot_title")}
                                       @click=${(e: Event) => { e.stopPropagation(); this._deleteZoneSlot(depthIdx); }}
                                     >✕</span>
-                                    <div class="depth-slot-label">Slot ${slotInBox + 1}</div>
+                                    <div class="depth-slot-label">${t("card.slot", { n: slotInBox + 1 })}</div>
                                     ${wine
                                       ? html`
                                           <div class="depth-slot-wine" style="border-left: 4px solid ${typeColor}">
@@ -3111,7 +3156,7 @@ export class WineCellarCard extends LitElement {
                                             <div class="depth-slot-info">
                                               <div class="depth-slot-name">${wine.name}</div>
                                               <div class="depth-slot-meta">
-                                                ${wine.vintage || "NV"}
+                                                ${wine.vintage || t("card.nv")}
                                                 ${wine.rating ? html` · ★${wine.rating}` : nothing}
                                                 ${wine.price ? html` · ${this._metadataCurrency} ${wine.price}` : nothing}
                                               </div>
@@ -3121,7 +3166,7 @@ export class WineCellarCard extends LitElement {
                                       : html`
                                           <div class="depth-slot-empty">
                                             <span class="depth-slot-plus">+</span>
-                                            <span>Empty</span>
+                                            <span>${t("card.slot_empty")}</span>
                                           </div>
                                         `}
                                   </div>
@@ -3135,10 +3180,10 @@ export class WineCellarCard extends LitElement {
                             .value=${String(this._zonePanelNewBoxSize)}
                             @change=${(e: Event) => (this._zonePanelNewBoxSize = parseInt((e.target as HTMLSelectElement).value, 10))}
                           >
-                            ${BOX_SIZES.map((s) => html`<option value=${s} ?selected=${s === this._zonePanelNewBoxSize}>${s}-pk</option>`)}
+                            ${BOX_SIZES.map((s) => html`<option value=${s} ?selected=${s === this._zonePanelNewBoxSize}>${t("card.zone_panel.box_size_option", { size: s })}</option>`)}
                           </select>
                           <div class="depth-panel-grow" @click=${this._addBoxSlot}>
-                            <span class="depth-slot-plus">+</span> Add Box
+                            <span class="depth-slot-plus">+</span> ${t("card.zone_panel.add_box")}
                           </div>
                         </div>
                       `}
@@ -3156,7 +3201,7 @@ export class WineCellarCard extends LitElement {
                   <span class="depth-panel-title">
                     ${this._rackPanelCabinet?.name}
                     <span class="depth-panel-subtitle">
-                      ${this._rackPanelWines.length}/${this._getRackSlots().length} bottles
+                      ${t("card.rack_panel.bottles", { count: this._rackPanelWines.length, total: this._getRackSlots().length })}
                     </span>
                   </span>
                   <button class="depth-panel-close" @click=${this._closeRackPanel}>✕</button>
@@ -3186,12 +3231,12 @@ export class WineCellarCard extends LitElement {
                           ? html`
                               <span
                                 class="depth-slot-delete"
-                                title="Delete this slot"
+                                title=${t("card.delete_slot_title")}
                                 @click=${(e: Event) => { e.stopPropagation(); this._deleteRackSlot(row, col); }}
                               >✕</span>
                             `
                           : nothing}
-                        <div class="depth-slot-label">Slot ${slotIdx + 1}</div>
+                        <div class="depth-slot-label">${t("card.slot", { n: slotIdx + 1 })}</div>
                         ${wine
                           ? html`
                               <div class="depth-slot-wine" style="border-left: 4px solid ${typeColor}">
@@ -3204,9 +3249,9 @@ export class WineCellarCard extends LitElement {
                                 <div class="depth-slot-info">
                                   <div class="depth-slot-name">${wine.name}</div>
                                   <div class="depth-slot-meta">
-                                    ${wine.vintage || "NV"}
+                                    ${wine.vintage || t("card.nv")}
                                     ${wine.rating ? html` · ★${wine.rating}` : nothing}
-                                    ${wines.length > 1 ? html` · ${wines.length} deep` : nothing}
+                                    ${wines.length > 1 ? html` · ${t("card.rack_panel.deep", { count: wines.length })}` : nothing}
                                   </div>
                                 </div>
                               </div>
@@ -3214,14 +3259,14 @@ export class WineCellarCard extends LitElement {
                           : html`
                               <div class="depth-slot-empty">
                                 <span class="depth-slot-plus">+</span>
-                                <span>Empty</span>
+                                <span>${t("card.slot_empty")}</span>
                               </div>
                             `}
                       </div>
                     `;
                   })}
                   <div class="depth-panel-grow" @click=${this._addRackSlot}>
-                    <span class="depth-slot-plus">+</span> Add Slot
+                    <span class="depth-slot-plus">+</span> ${t("card.add_slot")}
                   </div>
                 </div>
               </div>

@@ -1,10 +1,25 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { Cabinet, Wine, StorageRow, StorageRowType, STORAGE_ROW_TYPE_LABELS, BOX_SIZES, CabinetLayout, rowWidth } from "../models";
+import { Cabinet, Wine, StorageRow, StorageRowType, BOX_SIZES, CabinetLayout, rowWidth } from "../models";
+import { t, tn } from "../i18n/index";
 
 // Largest rack the editor offers; matches the backend's _CABINET_LIMITS.
 const MAX_GRID = 50;
 import { sharedStyles } from "../styles";
+
+// Default name of a new storage row of the given type.
+function storageRowTypeLabel(type: StorageRowType): string {
+  return type === "box" ? t("rack.type_box") : t("rack.type_bulk");
+}
+
+// Translated text with some {markers} replaced by templates (e.g. a bold
+// word), so the sentence stays whole for translators.
+function withMarkup(text: string, parts: Record<string, unknown>): unknown[] {
+  return text.split(/(\{\w+\})/).map((piece) => {
+    const m = /^\{(\w+)\}$/.exec(piece);
+    return m && m[1] in parts ? parts[m[1]] : piece;
+  });
+}
 
 type Mode = "list" | "add" | "edit" | "delete-confirm";
 
@@ -605,7 +620,7 @@ export class RackSettingsDialog extends LitElement {
       const defaultCapacity = isBox ? 12 : 20;
       const newRow: StorageRow = {
         row,
-        name: existing?.name || STORAGE_ROW_TYPE_LABELS[type],
+        name: existing?.name || storageRowTypeLabel(type),
         type,
         capacity: defaultCapacity,
         ...(isBox ? { boxes: [12] } : {}),
@@ -707,7 +722,7 @@ export class RackSettingsDialog extends LitElement {
       await this.hass.callWS({
         type: "wine_cellar/add_cabinet",
         cabinet: {
-          name: this._editCabinet.name || "New Rack",
+          name: this._editCabinet.name || t("rack.default_name"),
           rows: this._editCabinet.rows || 1,
           cols: this._editCabinet.cols || 8,
           depth: this._editCabinet.depth || 1,
@@ -723,7 +738,7 @@ export class RackSettingsDialog extends LitElement {
       this._notifyUpdate();
       this._mode = "list";
     } catch {
-      this._error = "Failed to add rack.";
+      this._error = t("rack.error_add");
     }
     this._loading = false;
   }
@@ -771,7 +786,7 @@ export class RackSettingsDialog extends LitElement {
       this._notifyUpdate();
       this._mode = "list";
     } catch {
-      this._error = "Failed to update rack.";
+      this._error = t("rack.error_update");
     }
     this._loading = false;
   }
@@ -789,7 +804,7 @@ export class RackSettingsDialog extends LitElement {
       this._mode = "list";
       this._deleteCabinet = null;
     } catch {
-      this._error = "Failed to delete rack.";
+      this._error = t("rack.error_delete");
     }
     this._loading = false;
   }
@@ -814,7 +829,7 @@ export class RackSettingsDialog extends LitElement {
       ]);
       this._notifyUpdate();
     } catch {
-      this._error = "Failed to reorder racks.";
+      this._error = t("rack.error_reorder");
     }
   }
 
@@ -838,7 +853,7 @@ export class RackSettingsDialog extends LitElement {
       ]);
       this._notifyUpdate();
     } catch {
-      this._error = "Failed to reorder racks.";
+      this._error = t("rack.error_reorder");
     }
   }
 
@@ -855,9 +870,11 @@ export class RackSettingsDialog extends LitElement {
                   <div class="rack-info">
                     <div class="rack-name">${cab.name}</div>
                     <div class="rack-meta">
-                      ${cab.rows} × ${cab.cols} grid${(cab.depth || 1) > 1 ? ` × ${cab.depth} deep` : ""}
-                      · ${this._winesInCabinet(cab.id)} bottles
-                      ${storageCount > 0 ? ` · ${storageCount} storage` : ""}
+                      ${(cab.depth || 1) > 1
+                        ? t("rack.meta_grid_deep", { rows: cab.rows, cols: cab.cols, depth: cab.depth })
+                        : t("rack.meta_grid", { rows: cab.rows, cols: cab.cols })}
+                      · ${tn("common.bottles", this._winesInCabinet(cab.id))}
+                      ${storageCount > 0 ? ` · ${tn("rack.meta_storage", storageCount)}` : ""}
                     </div>
                   </div>
                   <div class="rack-actions">
@@ -865,22 +882,22 @@ export class RackSettingsDialog extends LitElement {
                       class="small-btn"
                       @click=${() => this._moveUp(cab)}
                       ?disabled=${idx === 0}
-                      title="Move up"
+                      title=${t("rack.move_up")}
                     >↑</button>
                     <button
                       class="small-btn"
                       @click=${() => this._moveDown(cab)}
                       ?disabled=${idx === sorted.length - 1}
-                      title="Move down"
+                      title=${t("rack.move_down")}
                     >↓</button>
                     <button
                       class="small-btn"
                       @click=${() => this._startEdit(cab)}
-                    >Edit</button>
+                    >${t("common.edit")}</button>
                     <button
                       class="small-btn danger"
                       @click=${() => this._startDelete(cab)}
-                    >Del</button>
+                    >${t("rack.delete_short")}</button>
                   </div>
                 </div>
               `;
@@ -888,12 +905,12 @@ export class RackSettingsDialog extends LitElement {
           )}
 
           <button class="add-rack-btn" @click=${this._startAdd}>
-            + Add Rack
+            ${t("rack.add_rack_button")}
           </button>
         </div>
       </div>
       <div class="dialog-footer">
-        <button class="btn btn-outline" @click=${this._close}>Close</button>
+        <button class="btn btn-outline" @click=${this._close}>${t("common.close")}</button>
       </div>
     `;
   }
@@ -910,7 +927,7 @@ export class RackSettingsDialog extends LitElement {
     return html`
       <div class="dialog-body">
         <div class="form-group">
-          <label>Rack Name</label>
+          <label>${t("rack.rack_name")}</label>
           <input
             type="text"
             .value=${this._editCabinet.name || ""}
@@ -923,7 +940,7 @@ export class RackSettingsDialog extends LitElement {
         </div>
 
         <div class="form-group">
-          <label>Position on the card</label>
+          <label>${t("rack.position_label")}</label>
           <select
             .value=${this._editCabinet.layout || "auto"}
             @change=${(e: Event) =>
@@ -932,20 +949,20 @@ export class RackSettingsDialog extends LitElement {
                 layout: (e.target as HTMLSelectElement).value as CabinetLayout,
               })}
           >
-            <option value="auto">Automatic: next to the previous rack when there is room</option>
-            <option value="new_line">Start on a new line</option>
-            <option value="full_width">Full width: a line of its own</option>
+            <option value="auto">${t("rack.position_auto")}</option>
+            <option value="new_line">${t("rack.position_new_line")}</option>
+            <option value="full_width">${t("rack.position_full_width")}</option>
           </select>
         </div>
 
         <!-- Grid Editor -->
         <div class="grid-editor">
-          <div class="grid-editor-title">Grid Layout</div>
+          <div class="grid-editor-title">${t("rack.grid_layout")}</div>
 
           <!-- Stepper controls -->
           <div class="stepper-row">
             <div class="stepper-wrap">
-              <div class="stepper-label">Rows</div>
+              <div class="stepper-label">${t("rack.rows")}</div>
               <div class="stepper">
                 <button class="stepper-btn" @click=${this._removeRow} ?disabled=${numRows <= 1}>−</button>
                 <span class="stepper-value">${numRows}</span>
@@ -953,7 +970,7 @@ export class RackSettingsDialog extends LitElement {
               </div>
             </div>
             <div class="stepper-wrap">
-              <div class="stepper-label">Columns</div>
+              <div class="stepper-label">${t("rack.columns")}</div>
               <div class="stepper">
                 <button class="stepper-btn" @click=${this._removeCol} ?disabled=${numCols <= 1}>−</button>
                 <span class="stepper-value">${numCols}</span>
@@ -961,7 +978,7 @@ export class RackSettingsDialog extends LitElement {
               </div>
             </div>
             <div class="stepper-wrap">
-              <div class="stepper-label">Depth</div>
+              <div class="stepper-label">${t("rack.depth")}</div>
               <div class="stepper">
                 <button class="stepper-btn" @click=${this._removeDepth} ?disabled=${numDepth <= 1}>−</button>
                 <span class="stepper-value">${numDepth}</span>
@@ -978,9 +995,9 @@ export class RackSettingsDialog extends LitElement {
               const typeIcon = sr?.type === "box" ? "📦" : "◇";
               return html`
                 <div class="grid-preview-row ${isStorage ? "storage" : ""}">
-                  <span class="grid-preview-label">R${row + 1}</span>
+                  <span class="grid-preview-label">${t("rack.row_short", { n: row + 1 })}</span>
                   ${isStorage
-                    ? html`<div class="grid-preview-cell"></div><span class="grid-preview-storage-label">${typeIcon} ${sr?.name || "Storage"}</span>`
+                    ? html`<div class="grid-preview-cell"></div><span class="grid-preview-storage-label">${typeIcon} ${sr?.name || t("location.storage")}</span>`
                     : Array.from({ length: Math.min(this._editRowWidth(row), 15) }, () =>
                         html`<div class="grid-preview-cell"></div>`
                       )}
@@ -1000,7 +1017,7 @@ export class RackSettingsDialog extends LitElement {
               const currentType = sr?.type || "slots";
               return html`
                 <div class="row-entry ${isStorage ? "storage" : ""}">
-                  <span class="row-num">R${row + 1}</span>
+                  <span class="row-num">${t("rack.row_short", { n: row + 1 })}</span>
                   <select
                     class="row-type-select"
                     @change=${(e: Event) => {
@@ -1009,9 +1026,9 @@ export class RackSettingsDialog extends LitElement {
                     }}
                     @click=${(e: Event) => e.stopPropagation()}
                   >
-                    <option value="slots" ?selected=${!isStorage}>Slots</option>
-                    <option value="bulk" ?selected=${currentType === "bulk"}>Bulk Bin</option>
-                    <option value="box" ?selected=${currentType === "box"}>Wine Box</option>
+                    <option value="slots" ?selected=${!isStorage}>${t("rack.type_slots")}</option>
+                    <option value="bulk" ?selected=${currentType === "bulk"}>${t("rack.type_bulk")}</option>
+                    <option value="box" ?selected=${currentType === "box"}>${t("rack.type_box")}</option>
                   </select>
                   ${isStorage
                     ? html`
@@ -1022,7 +1039,7 @@ export class RackSettingsDialog extends LitElement {
                           @input=${(e: InputEvent) =>
                             this._updateStorageRowName(row, (e.target as HTMLInputElement).value)}
                           @click=${(e: Event) => e.stopPropagation()}
-                          placeholder="Zone name"
+                          placeholder=${t("rack.zone_name_placeholder")}
                         />
                         ${sr?.type === "box"
                           ? html`
@@ -1039,7 +1056,7 @@ export class RackSettingsDialog extends LitElement {
                                       this._updateBoxSize(row, bi, parseInt((e.target as HTMLSelectElement).value))}
                                     @click=${(e: Event) => e.stopPropagation()}
                                   >
-                                    ${BOX_SIZES.map((s) => html`<option value=${s} ?selected=${boxSize === s}>${s}-pk</option>`)}
+                                    ${BOX_SIZES.map((s) => html`<option value=${s} ?selected=${boxSize === s}>${t("rack.box_size", { n: s })}</option>`)}
                                   </select>
                                 `)}
                                 <span style="font-size:0.7em;color:var(--wc-text-secondary);">= ${sr?.capacity || 12}</span>
@@ -1054,14 +1071,16 @@ export class RackSettingsDialog extends LitElement {
                             `}
                       `
                     : html`
-                        <div class="row-cap-stepper" title="Slots in this row (fewer for a stacked layer)">
+                        <div class="row-cap-stepper" title=${t("rack.row_slots_title")}>
                           <button class="stepper-btn-sm" ?disabled=${this._editRowWidth(row) <= 1}
                             @click=${(e: Event) => { e.stopPropagation(); this._setRowWidth(row, this._editRowWidth(row) - 1); }}>−</button>
                           <span class="stepper-val-sm">${this._editRowWidth(row)}</span>
                           <button class="stepper-btn-sm" ?disabled=${this._editRowWidth(row) >= numCols}
                             @click=${(e: Event) => { e.stopPropagation(); this._setRowWidth(row, this._editRowWidth(row) + 1); }}>+</button>
                         </div>
-                        <span class="row-type-info">slot${this._editRowWidth(row) !== 1 ? "s" : ""}${numDepth > 1 ? ` × ${numDepth} deep` : ""}</span>
+                        <span class="row-type-info">${numDepth > 1
+                          ? tn("rack.row_slots_deep", this._editRowWidth(row), { depth: numDepth })
+                          : tn("rack.row_slots", this._editRowWidth(row))}</span>
                       `}
                 </div>
               `;
@@ -1070,12 +1089,12 @@ export class RackSettingsDialog extends LitElement {
           <!-- Use the Rows stepper above to add/remove rows -->
           <div class="stack-actions">
             <button class="btn btn-outline" @click=${this._stackRows}
-              title="Each row one slot shorter than the row below it, centred over its gaps">
-              Stacked shelf
+              title=${t("rack.stacked_shelf_title")}>
+              ${t("rack.stacked_shelf")}
             </button>
             <button class="btn btn-outline" @click=${this._flattenRows}
               ?disabled=${!this._normalizedRowCols().length}>
-              All rows full width
+              ${t("rack.all_rows_full_width")}
             </button>
           </div>
         </div>
@@ -1083,17 +1102,15 @@ export class RackSettingsDialog extends LitElement {
         ${displaced.length > 0
           ? html`
               <div class="warning-msg">
-                This leaves ${displaced.length}
-                bottle${displaced.length > 1 ? "s" : ""} without a slot.
-                ${displaced.length > 1 ? "They" : "It"} will be moved to
-                <strong>Unassigned</strong> — nothing is deleted, and you can put
-                ${displaced.length > 1 ? "them" : "it"} back anywhere.
+                ${withMarkup(tn("rack.displaced_warning", displaced.length), {
+                  unassigned: html`<strong>${t("location.unassigned")}</strong>`,
+                })}
                 <div class="warning-list">
                   ${displaced.slice(0, 6).map(
-                    (w) => html`<div>${w.name || "Unnamed wine"}</div>`
+                    (w) => html`<div>${w.name || t("rack.unnamed_wine")}</div>`
                   )}
                   ${displaced.length > 6
-                    ? html`<div>…and ${displaced.length - 6} more</div>`
+                    ? html`<div>${tn("rack.and_more", displaced.length - 6)}</div>`
                     : nothing}
                 </div>
               </div>
@@ -1107,14 +1124,14 @@ export class RackSettingsDialog extends LitElement {
 
       <div class="dialog-footer">
         <button class="btn btn-outline" @click=${() => (this._mode = "list")}>
-          Cancel
+          ${t("common.cancel")}
         </button>
         <button
           class="btn btn-primary"
           @click=${isEdit ? this._saveEdit : this._saveAdd}
           ?disabled=${this._loading}
         >
-          ${this._loading ? "Saving..." : "Save"}
+          ${this._loading ? t("common.saving") : t("common.save")}
         </button>
       </div>
     `;
@@ -1127,11 +1144,12 @@ export class RackSettingsDialog extends LitElement {
     return html`
       <div class="dialog-body">
         <div class="delete-info">
-          Are you sure you want to delete
-          <strong>"${this._deleteCabinet.name}"</strong>?
+          ${withMarkup(t("rack.delete_confirm"), {
+            name: html`<strong>${t("rack.quoted_name", { name: this._deleteCabinet.name })}</strong>`,
+          })}
           ${count > 0
             ? html`<br /><span class="delete-count"
-                >${count} wine${count > 1 ? "s" : ""} will be unassigned.</span
+                >${tn("rack.delete_unassigned", count)}</span
               >`
             : nothing}
         </div>
@@ -1141,7 +1159,7 @@ export class RackSettingsDialog extends LitElement {
       </div>
       <div class="dialog-footer">
         <button class="btn btn-outline" @click=${() => (this._mode = "list")}>
-          Cancel
+          ${t("common.cancel")}
         </button>
         <button
           class="btn btn-primary"
@@ -1149,7 +1167,7 @@ export class RackSettingsDialog extends LitElement {
           @click=${this._confirmDelete}
           ?disabled=${this._loading}
         >
-          ${this._loading ? "Deleting..." : "Delete"}
+          ${this._loading ? t("rack.deleting") : t("common.delete")}
         </button>
       </div>
     `;
@@ -1159,10 +1177,10 @@ export class RackSettingsDialog extends LitElement {
     if (!this.open) return nothing;
 
     const titles: Record<Mode, string> = {
-      list: "Manage Racks",
-      add: "Add Rack",
-      edit: "Edit Rack",
-      "delete-confirm": "Delete Rack?",
+      list: t("rack.title_list"),
+      add: t("rack.title_add"),
+      edit: t("rack.title_edit"),
+      "delete-confirm": t("rack.title_delete"),
     };
 
     return html`

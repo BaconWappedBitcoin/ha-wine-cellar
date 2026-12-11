@@ -6,7 +6,8 @@
   "description": "Cork Dork Lovelace card for Home Assistant",
   "scripts": {
     "build": "rollup -c",
-    "dev": "rollup -c -w"
+    "dev": "rollup -c -w",
+    "check:i18n": "node scripts/check-i18n.mjs"
   },
   "devDependencies": {
     "@rollup/plugin-node-resolve": "^15.2.3",

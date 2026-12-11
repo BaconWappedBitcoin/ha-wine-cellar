@@ -27,13 +27,25 @@
 
 export type ImportedWine = Record<string, string | number | null>;
 
+/**
+ * Why a file yields nothing to import. A stable code rather than text: this
+ * module imports nothing (it is tested standalone), so the dialog shows the
+ * message in the user's language with t(`csv.error.${code}`).
+ *  - no_rows: no header row plus at least one row of wines;
+ *  - no_name_column: no column maps to the wine name;
+ *  - all_consumed: every row is consumed or has no bottles left;
+ *  - no_wines: no row produced a wine.
+ */
+export type CsvError = "no_rows" | "no_name_column" | "all_consumed" | "no_wines";
+
 export interface CsvParseResult {
   wines: ImportedWine[];
   /** Rows skipped on purpose: consumed bottles or a zero bottle count. */
   skippedConsumed: number;
   /** Rows whose quantity exceeded MAX_BOTTLES_PER_ROW and were cut to it. */
   cappedRows: number;
-  error: string | null;
+  /** Why nothing can be imported (see CsvError); null on success. */
+  error: CsvError | null;
 }
 
 /** A single CSV row never expands to more bottles than this. */
@@ -374,7 +386,7 @@ function joinLines(...parts: (string | undefined)[]): string {
 
 /** Parse CSV/TSV text into wines ready for `wine_cellar/import_wines`. */
 export function parseWineCsv(text: string): CsvParseResult {
-  const result = (error: string | null, wines: ImportedWine[] = [], skipped = 0, capped = 0): CsvParseResult => ({
+  const result = (error: CsvError | null, wines: ImportedWine[] = [], skipped = 0, capped = 0): CsvParseResult => ({
     wines,
     skippedConsumed: skipped,
     cappedRows: capped,
@@ -383,12 +395,12 @@ export function parseWineCsv(text: string): CsvParseResult {
 
   const rows = parseDelimited(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
   if (rows.length < 2) {
-    return result("The file needs a header row and at least one row of wines.");
+    return result("no_rows");
   }
 
   const headers = rows[0];
   if (!headers.some((h) => COLUMN_MAP[h.toLowerCase().trim()] === "name")) {
-    return result('No wine name column found. Name it "Name", "Wine Name" or "Wine".');
+    return result("no_name_column");
   }
 
   const wines: ImportedWine[] = [];
@@ -505,9 +517,7 @@ export function parseWineCsv(text: string): CsvParseResult {
 
   if (wines.length === 0) {
     return result(
-      skippedConsumed > 0
-        ? "Every row is marked as consumed or has no bottles left, so there is nothing to import."
-        : "No wines found in the file.",
+      skippedConsumed > 0 ? "all_consumed" : "no_wines",
       [],
       skippedConsumed,
       cappedRows,

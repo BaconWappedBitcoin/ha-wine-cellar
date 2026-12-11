@@ -1,0 +1,189 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Cork Dork",
+        "description": "Opsæt Cork Dork. Dette opretter en vinbeholdning med standardsektioner i skabet. Du kan tilpasse layoutet efter opsætningen.",
+        "data": {}
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Cork Dork er allerede konfigureret."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Cork Dork-indstillinger",
+        "description": "For at synkronisere din Vivino-kælder skal du indsætte URL’en til din kælderside og din Vivino-sessionscookie (se dokumentationen: docs/vivino-import.md). Cookien kontrolleres mod din kælder, når du gemmer.",
+        "data": {
+          "default_wine_type": "Standardvintype for nye vine",
+          "ai_provider": "AI-udbyder",
+          "gemini_api_key": "Google Gemini API-nøgle (bruges, når udbyderen er Google Gemini)",
+          "gemini_model": "Navn på Gemini-model",
+          "ai_base_url": "AI-basis-URL (bruges, når udbyderen er OpenAI-kompatibel)",
+          "ai_api_key": "AI API-nøgle (Bearer-token)",
+          "ai_model": "Navn på AI-model",
+          "vivino_cellar_url": "URL til Vivino-kældersiden",
+          "vivino_session_cookie": "Vivino-sessionscookie (fra din browser, hvor du er logget ind)",
+          "vivino_mode": "Vivino-tilstand",
+          "vivino_auto_sync": "Synkroniser automatisk Vivino-kælderen to gange om dagen"
+        },
+        "data_description": {
+          "gemini_model": "Format: gemini-3.6-flash",
+          "ai_base_url": "Format: https://host eller https://host/din-sti — med eller uden /v1/chat/completions til sidst, begge virker",
+          "ai_api_key": "Sendes som headeren Authorization: Bearer efterfulgt af denne nøgle",
+          "ai_model": "Format: det præcise modelnavn, din udbyder forventer, f.eks. gemini-3.6-flash",
+          "vivino_cellar_url": "Åbn din kælder i en browser, og kopier adressen fra adresselinjen. Den slutter med /cellars/ og dit kældernummer.",
+          "vivino_mode": "Import spejler din Vivino-kælder i Cork Dork og skriver aldrig til din Vivino-konto. Synkronisering sender også flasker, du tilføjer eller drikker i Cork Dork, tilbage til Vivino — i Import-tilstand administrerer du antallet af flasker i Vivino."
+        }
+      }
+    },
+    "error": {
+      "ai_provider_incomplete": "Basis-URL, API-nøgle og model er alle påkrævet for en OpenAI-kompatibel udbyder.",
+      "ai_provider_invalid_auth": "AI API-nøglen blev afvist af endpointet.",
+      "ai_provider_cannot_connect": "Kunne ikke oprette forbindelse til AI-basis-URL’en. Tjek adressen, og prøv igen.",
+      "vivino_invalid_auth": "Vivino afviste sessionscookien — den er muligvis udløbet eller forkert. Indsæt en ny fra din browser, hvor du er logget ind.",
+      "vivino_cannot_connect": "Kunne ikke nå Vivino — tjek din netværksforbindelse, og prøv igen.",
+      "vivino_incomplete": "Angiv både kælder-URL og sessionscookie, eller lad begge være tomme for at slå forbindelsen fra."
+    }
+  },
+  "selector": {
+    "vivino_mode": {
+      "options": {
+        "import": "Import (envejs — skriver aldrig til Vivino)",
+        "sync": "Synkronisering (tovejs — sender dine ændringer tilbage til Vivino)"
+      }
+    }
+  },
+  "services": {
+    "add_wine": {
+      "name": "Tilføj vin",
+      "description": "Tilføj en vinflaske til kælderen",
+      "fields": {
+        "name": {
+          "name": "Navn",
+          "description": "Vinens navn"
+        },
+        "winery": {
+          "name": "Vingård",
+          "description": "Vingårdens navn"
+        },
+        "type": {
+          "name": "Type",
+          "description": "Vintype"
+        },
+        "vintage": {
+          "name": "Årgang",
+          "description": "Årgangsår"
+        },
+        "cabinet_id": {
+          "name": "Skab",
+          "description": "ID på det skab, vinen skal placeres i"
+        },
+        "row": {
+          "name": "Række",
+          "description": "Rækkeposition i skabet (0-indekseret)"
+        },
+        "col": {
+          "name": "Kolonne",
+          "description": "Kolonneposition i skabet (0-indekseret)"
+        },
+        "barcode": {
+          "name": "Stregkode",
+          "description": "Vinens stregkode"
+        }
+      }
+    },
+    "remove_wine": {
+      "name": "Fjern vin",
+      "description": "Fjern en vinflaske fra kælderen. Den arkiveres i historikken og kan gendannes derfra. Fejler, hvis ingen vin har det ID. Returnerer fjernelsen (wine_id, reason, removed_at), når den kaldes med en svarvariabel.",
+      "fields": {
+        "wine_id": {
+          "name": "Vin-ID",
+          "description": "Det unikke ID på den vin, der skal fjernes"
+        },
+        "reason": {
+          "name": "Årsag",
+          "description": "Hvorfor flasken forlod kælderen"
+        },
+        "removed_at": {
+          "name": "Fjernet",
+          "description": "Hvornår flasken blev fjernet, hvis ikke nu (f.eks. en flaske, der blev drukket i går). Et tidspunkt uden tidszone tolkes som Home Assistant-lokal tid."
+        },
+        "notes": {
+          "name": "Noter",
+          "description": "Fritekstnote, der gemmes på historikposten"
+        }
+      }
+    },
+    "move_wine": {
+      "name": "Flyt vin",
+      "description": "Flyt en vinflaske til en plads i en reol (cabinet_id + row + col), et rum (cabinet_id + zone), den næste ledige plads (next_free) eller til Uplaceret (tomt cabinet_id). Fejler, hvis vinen ikke findes, pladsen ikke er i reolen, eller der allerede står en anden flaske på den. Returnerer den flyttede vin, når den kaldes med en svarvariabel.",
+      "fields": {
+        "wine_id": {
+          "name": "Vin-ID",
+          "description": "Det unikke ID på den vin, der skal flyttes"
+        },
+        "cabinet_id": {
+          "name": "Skab",
+          "description": "ID på målskabet; lad feltet være tomt for at fjerne flaskens placering"
+        },
+        "row": {
+          "name": "Række",
+          "description": "Målrækkens position (0-indekseret); for reolpladser"
+        },
+        "col": {
+          "name": "Kolonne",
+          "description": "Målkolonnens position (0-indekseret); for reolpladser"
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "Målrum, angivet som \"storage-N\", hvor N er den reolrække, rummet erstatter. Lad feltet være tomt for en reolplads."
+        },
+        "depth": {
+          "name": "Dybde",
+          "description": "Position forfra og bagud inden for en plads (0 = forrest), eller flaskens position i et rum."
+        },
+        "next_free": {
+          "name": "Næste ledige plads",
+          "description": "Vælg pladsen automatisk: det første ledige sted i det angivne rum (zone), eller i skabets reol fra row/col, hvis de er angivet (ellers fra plads 1), forfra og bagud og derefter videre til næste plads. Fejler, hvis der ikke er plads. Udelad depth, når du bruger denne."
+        }
+      }
+    },
+    "get_wines": {
+      "name": "Hent vine",
+      "description": "Returner flaskerne i kælderen som et svar (én post pr. flaske). Kald med en svarvariabel.",
+      "fields": {
+        "cabinet_id": {
+          "name": "Skab",
+          "description": "Returner kun flasker i dette skab. En tom værdi returnerer de uplacerede flasker; udelad feltet for at få alle flasker."
+        }
+      }
+    },
+    "get_cabinets": {
+      "name": "Hent skabe",
+      "description": "Returner alle skabe (reoler) med deres layout, kapacitet og nuværende antal flasker samt antallet af uplacerede flasker. Kald med en svarvariabel."
+    },
+    "scan_barcode": {
+      "name": "Scan stregkode",
+      "description": "Slå vinoplysninger op ud fra en stregkode, og udløs en hændelse med resultaterne",
+      "fields": {
+        "barcode": {
+          "name": "Stregkode",
+          "description": "Den stregkode, der skal slås op"
+        }
+      }
+    },
+    "sync_vivino": {
+      "name": "Synkroniser Vivino",
+      "description": "Importer din Vivino-kælder og ønskeliste til Cork Dork. Nye flasker fra kælderen tilføjes som uplacerede vine, og vine fra ønskelisten kommer på købslisten. Kræver Vivino-loginoplysninger i integrationens indstillinger.",
+      "fields": {
+        "target": {
+          "name": "Mål",
+          "description": "Hvad der skal synkroniseres fra din Vivino-konto. \"cellar\" er Vivino Premium Wine Cellar; \"my_wines\" importerer dine bedømte/scannede vine, der har et flaskeantal over nul (bedømte vine uden flasker springes over); \"wishlist\" kommer på købslisten. \"all\" synkroniserer alt tilgængeligt."
+        }
+      }
+    }
+  }
+}

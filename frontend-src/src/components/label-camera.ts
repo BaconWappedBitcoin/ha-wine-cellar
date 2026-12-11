@@ -2,6 +2,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { sharedStyles } from "../styles";
 import { cameraBlockedReason, describeCameraError } from "../utils/camera";
+import { t } from "../i18n/index";
 
 @customElement("label-camera")
 export class LabelCamera extends LitElement {
@@ -283,7 +284,7 @@ export class LabelCamera extends LitElement {
 
     if (this._captured) {
       return html`
-        <img class="captured-preview" src=${this._capturedImage} alt="Captured label" />
+        <img class="captured-preview" src=${this._capturedImage} alt=${t("scanner.captured_label_alt")} />
       `;
     }
 
@@ -292,7 +293,7 @@ export class LabelCamera extends LitElement {
         ? html`
             <div class="error-message">${this._error}</div>
             <div class="hint">
-              The button below opens your device's own camera, which works either way.
+              ${t("scanner.device_camera_hint")}
             </div>
           `
         : html`
@@ -300,14 +301,14 @@ export class LabelCamera extends LitElement {
               <video autoplay playsinline muted></video>
             </div>
             <div class="capture-btn-area">
-              <button class="capture-btn" @click=${this._capture} title="Take photo"></button>
+              <button class="capture-btn" @click=${this._capture} title=${t("scanner.take_photo_title")}></button>
             </div>
-            <div class="hint">Point the camera at the wine label</div>
+            <div class="hint">${t("scanner.label_hint")}</div>
           `}
 
       <div class="fallback-area">
         <label class="file-input-label">
-          ${this._error ? "📷 Take a photo" : "📁 Upload from gallery"}
+          ${this._error ? t("scanner.take_a_photo") : t("scanner.upload_from_gallery")}
           <input type="file" accept="image/*" capture="environment" @change=${this._onFileSelected} />
         </label>
       </div>
