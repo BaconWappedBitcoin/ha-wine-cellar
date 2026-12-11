@@ -318,6 +318,8 @@ class WineCellarStorage:
             "bottom_zone_name": cabinet_data.get("bottom_zone_name", "Storage"),
             "storage_rows": cabinet_data.get("storage_rows", []),
             "order": cabinet_data.get("order", len(self.cabinets)),
+            # Where the rack sits on the card: "auto", "new_line", "full_width".
+            "layout": cabinet_data.get("layout", "auto"),
         }
         self._data[CONF_CABINETS].append(cabinet)
         return cabinet

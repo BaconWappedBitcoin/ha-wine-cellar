@@ -81,7 +81,13 @@ export interface Cabinet {
   bottom_zone_name: string;
   storage_rows: StorageRow[];
   order: number;
+  // Where the rack sits among the others on the card. "auto" flows with
+  // the screen width; "new_line" starts a new line; "full_width" takes the
+  // whole line (useful for long racks).
+  layout?: CabinetLayout;
 }
+
+export type CabinetLayout = "auto" | "new_line" | "full_width";
 
 export interface CellarStats {
   total_bottles: number;

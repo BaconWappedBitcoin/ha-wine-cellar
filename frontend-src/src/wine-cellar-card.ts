@@ -23,6 +23,16 @@ const REFRESH_MIN_INTERVAL_MS = 3000;
 interface WineCellarCardConfig {
   type: string;
   title?: string;
+  // Fixed number of racks per line on tablet/desktop, so racks line up
+  // instead of reflowing with the screen width. Phones always show one.
+  cabinets_per_row?: number;
+}
+
+// CSS placement for a rack's chosen position on the card.
+function cabinetPlacement(cab: Cabinet): string {
+  if (cab.layout === "full_width") return "grid-column: 1 / -1;";
+  if (cab.layout === "new_line") return "grid-column-start: 1;";
+  return "";
 }
 
 @customElement("wine-cellar-card")
@@ -251,9 +261,16 @@ export class WineCellarCard extends LitElement {
 
       .cabinets-row {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        grid-template-columns: var(--wc-cabinet-columns, repeat(auto-fit, minmax(200px, 1fr)));
         gap: 12px;
         padding: 12px 16px 16px;
+      }
+
+      /* A wide rack scrolls inside its own frame instead of widening the
+         whole column (grid items otherwise refuse to shrink below their
+         content). */
+      .cabinets-row > cabinet-grid {
+        min-width: 0;
       }
 
       .wine-list {
@@ -506,7 +523,7 @@ export class WineCellarCard extends LitElement {
       /* Tablet: 2 cabinets side by side */
       @media (min-width: 600px) and (max-width: 1023px) {
         .cabinets-row {
-          grid-template-columns: repeat(2, 1fr);
+          grid-template-columns: var(--wc-cabinet-columns, repeat(2, 1fr));
           gap: 12px;
         }
       }
@@ -514,7 +531,7 @@ export class WineCellarCard extends LitElement {
       /* Desktop: all cabinets side by side */
       @media (min-width: 1024px) {
         .cabinets-row {
-          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+          grid-template-columns: var(--wc-cabinet-columns, repeat(auto-fit, minmax(280px, 1fr)));
           gap: 16px;
         }
       }
@@ -522,6 +539,11 @@ export class WineCellarCard extends LitElement {
   ];
 
   setConfig(config: WineCellarCardConfig) {
+    // Home Assistant shows a thrown error as a config error on the card.
+    const perRow = config.cabinets_per_row;
+    if (perRow !== undefined && (!Number.isInteger(perRow) || perRow < 1 || perRow > 12)) {
+      throw new Error("cabinets_per_row must be a whole number from 1 to 12");
+    }
     this._config = config;
   }
 
@@ -2362,11 +2384,12 @@ export class WineCellarCard extends LitElement {
         ` : nothing}
         ${showGrid
           ? html`
-              <div class="cabinets-row">
+              <div class="cabinets-row" style=${this._cabinetColumnsStyle()}>
                 ${this._activeTab === "all"
                   ? this._cabinets.map(
                       (cab) => html`
                         <cabinet-grid
+                          style=${cabinetPlacement(cab)}
                           .cabinet=${cab}
                           .wines=${this._getCabinetWines(cab.id)}
                           .highlightWineId=${this._highlightWineId}
@@ -3209,6 +3232,13 @@ export class WineCellarCard extends LitElement {
         ${this._toast ? html`<div class="toast">${this._toast}</div>` : nothing}
       </ha-card>
     `;
+  }
+
+  // Inline custom property that fixes the racks-per-line count, or "" to
+  // keep the responsive default (setConfig has validated it).
+  private _cabinetColumnsStyle(): string {
+    const n = this._config?.cabinets_per_row;
+    return n === undefined ? "" : `--wc-cabinet-columns: repeat(${n}, minmax(0, 1fr));`;
   }
 
   getCardSize() {

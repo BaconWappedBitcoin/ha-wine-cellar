@@ -132,7 +132,13 @@ A custom Home Assistant integration for managing your wine collection. Track bot
 ```yaml
 type: custom:wine-cellar-card
 title: Cork Dork
+# cabinets_per_row: 3   # optional: fixed racks per line on tablet/desktop
 ```
+
+Racks can be up to 50 × 50 slots; a rack wider than its column scrolls
+sideways. To control how racks line up, set **Position on the card** in a
+rack's settings (*Automatic*, *Start on a new line*, or *Full width*), and
+optionally fix the number of racks per line with `cabinets_per_row`.
 
 ### AI Features (Optional)
 
