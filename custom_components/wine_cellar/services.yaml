@@ -59,7 +59,11 @@ add_wine:
 
 remove_wine:
   name: Remove Wine
-  description: Remove a wine bottle from the cellar
+  description: >-
+    Remove a wine bottle from the cellar. It is archived to the history and
+    can be restored from there. Fails if no wine has that ID. Returns the
+    removal (wine_id, reason, removed_at) when called with a response
+    variable.
   fields:
     wine_id:
       name: Wine ID
@@ -67,10 +71,42 @@ remove_wine:
       required: true
       selector:
         text:
+    reason:
+      name: Reason
+      description: Why the bottle left the cellar
+      default: other
+      selector:
+        select:
+          custom_value: true
+          options:
+            - drank
+            - gifted
+            - sold
+            - broken
+            - spoiled
+            - other
+    removed_at:
+      name: Removed at
+      description: >-
+        When the bottle was removed, if not now (for example a bottle drunk
+        yesterday). A time without a time zone is taken as Home Assistant's
+        local time.
+      selector:
+        datetime:
+    notes:
+      name: Notes
+      description: Free-text note kept on the history entry
+      selector:
+        text:
 
 move_wine:
   name: Move Wine
-  description: Move a wine bottle to a different location
+  description: >-
+    Move a wine bottle to a rack slot (cabinet_id + row + col), a bin
+    (cabinet_id + zone), or to Unassigned (empty cabinet_id). Fails if the
+    wine does not exist, the slot is not on the rack, or another bottle is
+    already in it. Returns the moved wine when called with a response
+    variable.
   fields:
     wine_id:
       name: Wine ID
@@ -80,24 +116,62 @@ move_wine:
         text:
     cabinet_id:
       name: Cabinet
-      description: Target cabinet ID
+      description: Target cabinet ID; leave empty to unassign the bottle
       required: true
       selector:
         text:
     row:
       name: Row
-      description: Target row position
+      description: Target row position (0-indexed); for rack slots
       selector:
         number:
           min: 0
           max: 20
     col:
       name: Column
-      description: Target column position
+      description: Target column position (0-indexed); for rack slots
       selector:
         number:
           min: 0
           max: 20
+    zone:
+      name: Zone
+      description: >-
+        Target bin, as "storage-<row>" where row is the rack row the bin
+        replaces. Leave empty for a rack slot.
+      selector:
+        text:
+    depth:
+      name: Depth
+      description: >-
+        Position front to back within a slot (0 = front), or the bottle's
+        position inside a bin.
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 100
+
+get_wines:
+  name: Get Wines
+  description: >-
+    Return the bottles in the cellar as a response (one record per bottle).
+    Call with a response variable.
+  fields:
+    cabinet_id:
+      name: Cabinet
+      description: >-
+        Only return bottles in this cabinet. An empty value returns the
+        unassigned bottles; leave the field out for all bottles.
+      selector:
+        text:
+
+get_cabinets:
+  name: Get Cabinets
+  description: >-
+    Return every cabinet (rack) with its layout, capacity and current bottle
+    count, plus the number of unassigned bottles. Call with a response
+    variable.
 
 scan_barcode:
   name: Scan Barcode

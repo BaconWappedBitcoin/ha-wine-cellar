@@ -97,12 +97,12 @@ A custom Home Assistant integration for managing your wine collection. Track bot
 - **Vivino Community Ratings** — Real ratings and review counts from Vivino's user base
 
 ### Language & Currency
-- **Metadata Language** — Ask the AI for descriptions, food pairings and tasting notes in English, French or German
-- **Multiple Currencies** — Record and display prices in USD, EUR, GBP or CHF, with cellar value and gain/loss following the currency you chose
+- **Metadata Language** — Ask the AI for descriptions, food pairings and tasting notes in English, French, German or Danish
+- **Multiple Currencies** — Record and display prices in USD, EUR, GBP, CHF, AUD or DKK, with cellar value and gain/loss following the currency you chose
 
 ### Home Assistant Integration
 - **HA Sensors** — Entities for total bottles, capacity percentage, and per-cabinet counts for use in automations and dashboards
-- **Services** — Automate adding, removing, and moving wines via HA services
+- **Services** — Automate adding, removing, and moving wines via HA services, and read the inventory and racks back as service responses
 
 ## Installation
 
@@ -189,10 +189,65 @@ The integration ships with 3 cabinet sections, each with 10 rows and 9 columns (
 | Service | Description |
 |---|---|
 | `wine_cellar.add_wine` | Add a wine bottle to your collection |
-| `wine_cellar.remove_wine` | Remove a wine bottle (optional reason: drank, gifted, sold, broken, spoiled, other) |
-| `wine_cellar.move_wine` | Move a wine to a different cabinet/position |
+| `wine_cellar.remove_wine` | Remove a wine bottle to the history (optional `reason`: drank, gifted, sold, broken, spoiled, other; optional `removed_at` and `notes`). Fails if the wine ID is unknown |
+| `wine_cellar.move_wine` | Move a wine to a rack slot (`row`/`col`, optional `depth`), a bin (`zone`), or Unassigned (empty `cabinet_id`). Fails if the slot does not exist or is taken |
+| `wine_cellar.get_wines` | **Response only.** Every bottle, or those in one cabinet (`cabinet_id`; empty for unassigned) |
+| `wine_cellar.get_cabinets` | **Response only.** Every cabinet with its layout, capacity and bottle count |
 | `wine_cellar.scan_barcode` | Look up a barcode and fire a result event |
 | `wine_cellar.sync_vivino` | Import your Vivino cellar and wishlist (target: all, cellar, or wishlist) |
+
+`remove_wine` and `move_wine` also return a response when called with a
+response variable (the removal, or the moved wine).
+
+### Reading the cellar from automations and other integrations
+
+`get_wines` and `get_cabinets` make the inventory readable outside the card —
+from scripts, templates, other integrations, or an AI assistant connected to
+Home Assistant:
+
+```yaml
+action: wine_cellar.get_wines
+data:
+  cabinet_id: cabinet-1   # optional; "" = unassigned, omit = all bottles
+response_variable: cellar
+# cellar.wines -> list of wine records, cellar.count -> number of bottles
+```
+
+```yaml
+action: wine_cellar.get_cabinets
+response_variable: racks
+# racks.cabinets -> list of cabinets, racks.unassigned_count -> int
+```
+
+**Wine record** (one per bottle — two bottles of the same wine are two
+records). The fields most integrations need:
+
+| Field | Meaning |
+|---|---|
+| `id` | Bottle ID, used by `remove_wine` / `move_wine` |
+| `name`, `winery`, `vintage`, `type` | `type` is red, white, rosé, sparkling or dessert |
+| `region`, `country`, `grape_variety`, `alcohol` | Text |
+| `cabinet_id` | Cabinet the bottle is in; empty when unassigned |
+| `row`, `col` | 0-indexed rack slot; `null` in a bin or when unassigned |
+| `zone` | `""` for a rack slot, `storage-<row>` for a bin |
+| `depth` | 0 = front of the slot; position inside a bin |
+| `price` | What you paid |
+| `retail_price`, `retail_price_currency` | Current market value and its currency |
+| `rating`, `ratings_count` | Vivino community rating |
+| `user_rating`, `tasting_notes`, `notes` | Your own rating and notes |
+| `ai_ratings` | AI critic-score estimates (`rating_ws`, `rating_rp`, …) or `null` |
+| `disposition`, `drink_window`, `drink_by` | When to drink it |
+| `description`, `food_pairings` | Text |
+| `image_url`, `back_image_url` | Photo URLs, relative to Home Assistant (`/wine_cellar/photos/…`) or Vivino's |
+| `vivino_id`, `barcode`, `source` | Where the record came from |
+| `added_at`, `vivino_updated_at`, `ai_updated_at`, … | ISO 8601 timestamps |
+
+Records can carry further fields; ignore any you don't recognise.
+
+**Cabinet record**: `id`, `name`, `type` (`grid`), `rows`, `cols`, `depth`
+(bottles per slot, front to back), `storage_rows` (rows replaced by a bin or
+boxes: `row`, `name`, `type`, `capacity` or `boxes`), `order`, plus
+`capacity` and `bottle_count` added by `get_cabinets`.
 
 ## Sensors
 
