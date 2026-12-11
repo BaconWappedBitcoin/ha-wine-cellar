@@ -44,6 +44,7 @@ CURRENCY_COUNTRY_CODE = {
     "EUR": "DE",
     "GBP": "GB",
     "CHF": "CH",
+    "AUD": "AU",
     "DKK": "DK",
 }
 
