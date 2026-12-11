@@ -117,7 +117,7 @@ A custom Home Assistant integration for managing your wine collection. Track bot
 
 1. Open HACS in your Home Assistant instance
 2. Click the three dots in the top right and select **Custom repositories**
-3. Add `https://github.com/BaconWappedBitcoin/ha-wine-cellar` with category **Integration**
+3. Add `https://github.com/ionflarelabs/ha-wine-cellar` with category **Integration**
 4. Search for **Cork Dork** and click **Install**
 5. Restart Home Assistant
 
