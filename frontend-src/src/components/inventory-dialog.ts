@@ -2,6 +2,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { Wine, Cabinet, WineType, WINE_TYPE_COLORS, WINE_TYPE_LABELS, WineHistoryItem, getWineLocation } from "../models";
 import { sharedStyles } from "../styles";
+import { MAX_BOTTLES_PER_ROW, decodeCsvBytes, parseWineCsv } from "../utils/csv-import";
 import {
   matchesQuery,
   normalizeText,
@@ -80,6 +81,8 @@ export class InventoryDialog extends LitElement {
   @state() private _restoreData: any = null;
   @state() private _confirmImport = false;
   @state() private _pendingImport: any[] | null = null;
+  // Parse-time remarks (skipped / capped rows) shown with the import result.
+  @state() private _importNotes = "";
   @state() private _importMatches = 0;
   @state() private _statusMsg = "";
   @state() private _serverBackingUp = false;
@@ -1488,25 +1491,29 @@ export class InventoryDialog extends LitElement {
 
     this._statusMsg = "";
 
-    let wines: any[];
-    try {
-      wines = this._parseCSV(await file.text());
-    } catch (err: any) {
-      this._statusMsg = `Import failed: ${err.message || err}`;
+    // Bytes, not file.text(): CellarTracker and Excel often write
+    // Windows-1252, which text() would turn into replacement characters.
+    const parsed = parseWineCsv(decodeCsvBytes(await file.arrayBuffer()));
+    if (parsed.error) {
+      this._statusMsg = `Import failed: ${parsed.error}`;
       return;
     }
-
-    if (wines.length === 0) {
-      this._statusMsg = "No wines found in CSV file.";
-      return;
-    }
+    const wines = parsed.wines;
+    this._importNotes = [
+      parsed.skippedConsumed
+        ? `${parsed.skippedConsumed} row${parsed.skippedConsumed > 1 ? "s" : ""} skipped as already drunk or with no bottles left.`
+        : "",
+      parsed.cappedRows
+        ? `${parsed.cappedRows} row${parsed.cappedRows > 1 ? "s" : ""} listed more than ${MAX_BOTTLES_PER_ROW} bottles; ${MAX_BOTTLES_PER_ROW} were imported for each.`
+        : "",
+    ].filter(Boolean).join(" ");
 
     // A CSV exported from here carries each bottle's ID. When those IDs match
     // wines already in the cellar the user almost certainly edited an export
     // (bulk price or drinking-window changes) and wants those bottles
     // updated, not duplicated — so ask instead of silently doubling the cellar.
     const knownIds = new Set(this.wines.map((w) => w.id));
-    this._importMatches = wines.filter((w) => w.id && knownIds.has(w.id)).length;
+    this._importMatches = wines.filter((w) => typeof w.id === "string" && knownIds.has(w.id)).length;
 
     if (this._importMatches > 0) {
       this._pendingImport = wines;
@@ -1536,156 +1543,15 @@ export class InventoryDialog extends LitElement {
       const base = updated
         ? `Updated ${updated} wines${added ? `, added ${added} new` : ""}.`
         : `Imported ${added} wines successfully!`;
-      this._statusMsg = skipped
+      const placed = skipped
         ? `${base} ${skipped} row${skipped > 1 ? "s" : ""} kept their previous spot — the location given was unknown, out of range or already taken.`
         : base;
+      this._statusMsg = this._importNotes ? `${placed} ${this._importNotes}` : placed;
       this.dispatchEvent(new CustomEvent("wine-updated", { bubbles: true, composed: true }));
     } catch (err: any) {
       this._statusMsg = `Import failed: ${err.message || err}`;
     }
     this._importing = false;
-  }
-
-  private _parseCSV(text: string): any[] {
-    const rows = this._parseCSVRows(text.replace(/^\ufeff/, ""));
-    if (rows.length < 2) return [];
-
-    // Parse header row
-    const headers = rows[0].map((h) => h.trim().toLowerCase());
-
-    // Map CSV headers to wine fields
-    const fieldMap: Record<string, string> = {
-      name: "name",
-      winery: "winery",
-      vintage: "vintage",
-      type: "type",
-      region: "region",
-      country: "country",
-      "grape variety": "grape_variety",
-      grape_variety: "grape_variety",
-      rating: "rating",
-      "ratings count": "ratings_count",
-      ratings_count: "ratings_count",
-      "purchase price": "price",
-      price: "price",
-      "retail price": "retail_price",
-      retail_price: "retail_price",
-      "purchase date": "purchase_date",
-      purchase_date: "purchase_date",
-      "drink by": "drink_by",
-      drink_by: "drink_by",
-      "drink window": "drink_window",
-      drink_window: "drink_window",
-      disposition: "disposition",
-      notes: "notes",
-      description: "description",
-      "food pairings": "food_pairings",
-      food_pairings: "food_pairings",
-      alcohol: "alcohol",
-      zone: "zone",
-      "user rating": "user_rating",
-      user_rating: "user_rating",
-      barcode: "barcode",
-      id: "id",
-      depth: "depth",
-      cabinet: "cabinet",
-      row: "row",
-      col: "col",
-      "added at": "added_at",
-      added_at: "added_at",
-    };
-
-    const numericFields = new Set([
-      "vintage", "rating", "ratings_count", "price",
-      "retail_price", "user_rating", "depth", "row", "col",
-    ]);
-
-    const wines: any[] = [];
-    for (let i = 1; i < rows.length; i++) {
-      const values = rows[i];
-      if (values.length === 0) continue;
-
-      const wine: any = {};
-      for (let j = 0; j < headers.length && j < values.length; j++) {
-        const field = fieldMap[headers[j]];
-        if (!field) continue;
-        let val: any = values[j].trim();
-        if (!val) continue;
-
-        if (numericFields.has(field)) {
-          const num = parseFloat(val);
-          if (!isNaN(num)) val = num;
-          else continue;
-        }
-
-        wine[field] = val;
-      }
-
-      // Validate wine type
-      if (wine.type) {
-        const validTypes = ["red", "white", "rosé", "sparkling", "dessert"];
-        const lt = wine.type.toLowerCase();
-        if (validTypes.includes(lt)) {
-          wine.type = lt;
-        } else {
-          wine.type = "red";
-        }
-      }
-
-      if (wine.name) {
-        wines.push(wine);
-      }
-    }
-
-    return wines;
-  }
-
-  // Quote-aware: a comma or newline inside a quoted field (as produced by
-  // escapeCSV for multi-line Notes/Description) does not end the field/row.
-  private _parseCSVRows(text: string): string[][] {
-    const rows: string[][] = [];
-    let row: string[] = [];
-    let field = "";
-    let inQuotes = false;
-
-    const endField = () => {
-      row.push(field);
-      field = "";
-    };
-    const endRow = () => {
-      endField();
-      if (row.some((v) => v.trim() !== "")) rows.push(row);
-      row = [];
-    };
-
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
-      if (inQuotes) {
-        if (ch === '"') {
-          if (text[i + 1] === '"') {
-            field += '"';
-            i++;
-          } else {
-            inQuotes = false;
-          }
-        } else {
-          field += ch;
-        }
-      } else if (ch === '"') {
-        inQuotes = true;
-      } else if (ch === ",") {
-        endField();
-      } else if (ch === "\r") {
-        // skip, \n (or end of text) closes the row
-      } else if (ch === "\n") {
-        endRow();
-      } else {
-        field += ch;
-      }
-    }
-    if (field !== "" || row.length > 0) endRow();
-
-    return rows;
   }
 
   // ── Restore JSON ──────────────────────────────────────────────
@@ -2354,7 +2220,7 @@ export class InventoryDialog extends LitElement {
                 class="inv-btn"
                 @click=${this._triggerImportCSV}
                 ?disabled=${busy}
-                title="Import wines from a CSV file"
+                title="Import wines from a CSV or TSV file — a Cork Dork export, a CellarTracker export, or any spreadsheet with a Name column"
               >
                 ${this._importing ? "Importing…" : "Import CSV"}
               </button>
@@ -2375,7 +2241,7 @@ export class InventoryDialog extends LitElement {
           <input
             type="file"
             id="inv-csv-input"
-            accept=".csv"
+            accept=".csv,.tsv,.txt"
             style="display:none"
             @change=${this._handleImportCSV}
           />
