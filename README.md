@@ -4,6 +4,9 @@ A custom Home Assistant integration for managing your wine collection. Track bot
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 
+> **Not running Home Assistant? Try [Cellar Door](https://mycellardoor.app).**
+> From the same author, Cellar Door is a standalone wine cellar manager that runs in the browser: a visual rack grid, AI label and wine-list scanning, barcode lookup, drink-window guidance and collection analytics. It is open source (AGPL-3.0) and **free to self-host** with Docker. See the [cellar-door repository](https://github.com/golive-ready-llc/cellar-door) and its [self-hosting guide](https://github.com/golive-ready-llc/cellar-door/blob/master/SELF-HOSTING.md), or use the hosted version at [mycellardoor.app](https://mycellardoor.app).
+
 ![Wine Cellar Rack View](docs/screenshot-rack-view.png)
 
 ![Wine Detail Dialog](docs/screenshot-wine-detail.png)
