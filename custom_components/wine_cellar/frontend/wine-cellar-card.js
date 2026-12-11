@@ -766,6 +766,12 @@ const WINE_TYPE_LABELS = {
 function grapeFieldLabel(type) {
     return type === "spirit" ? "Style" : "Grape Variety";
 }
+// Slots in grid row `row`: `cols`, unless `row_cols` shortens it (never more
+// than `cols`). Mirrors WineCellarStorage.row_width on the backend.
+function rowWidth(cabinet, row) {
+    const w = cabinet.row_cols?.[row];
+    return w === null || w === undefined ? cabinet.cols : Math.max(0, Math.min(w, cabinet.cols));
+}
 // Every physical (row, col) grid slot in a cabinet, in display order,
 // skipping rows configured as bulk/box storage zones.
 function getRackSlots(cabinet) {
@@ -774,7 +780,7 @@ function getRackSlots(cabinet) {
     for (let r = 0; r < cabinet.rows; r++) {
         if (storageRowSet.has(r))
             continue;
-        for (let c = 0; c < cabinet.cols; c++)
+        for (let c = 0; c < rowWidth(cabinet, r); c++)
             slots.push({ row: r, col: c });
     }
     return slots;
@@ -2079,11 +2085,13 @@ let CabinetGrid = class CabinetGrid extends i {
       </div>
     `;
     }
-    _renderGridRow(row, cols) {
+    _renderGridRow(row, width) {
         const cabinetDepth = this.cabinet.depth || 1;
+        // A shorter (stacked) row is centred, so each of its bottles sits in
+        // the gap between two bottles of the row below.
         return b `
-      <div class="row">
-        ${Array.from({ length: cols }, (_, col) => {
+      <div class="row ${width < this.cabinet.cols ? "short" : ""}">
+        ${Array.from({ length: width }, (_, col) => {
             const wines = this._getWinesAt(row, col);
             const wineCount = wines.length;
             const frontWine = wines.length > 0
@@ -2242,10 +2250,10 @@ let CabinetGrid = class CabinetGrid extends i {
           @click=${hasGridRows ? () => this._onRackClick() : A}
           title=${hasGridRows ? "Tap to view and reorder this rack" : ""}
         >${this.cabinet.name}</div>
-        <div class="grid-inner">
+        <div class="grid-inner" style="--wc-cols: ${cols}">
           ${Array.from({ length: rows }, (_, row) => storageRows.has(row)
             ? this._renderStorageZone(row)
-            : this._renderGridRow(row, cols))}
+            : this._renderGridRow(row, rowWidth(this.cabinet, row)))}
         </div>
         ${this.cabinet.has_bottom_zone
             ? b `
@@ -2341,11 +2349,17 @@ CabinetGrid.styles = [
 
       .row {
         display: flex;
+        justify-content: center;
         gap: 2px;
         margin-bottom: 2px;
         position: relative;
         /* Grow to fit the cells' minimum width so the shelf spans them all. */
         min-width: min-content;
+      }
+
+      /* A stacked (short) row rests on the bottles below, not on a shelf. */
+      .row.short::after {
+        display: none;
       }
 
       /* Scalloped shelf appearance */
@@ -2361,7 +2375,11 @@ CabinetGrid.styles = [
       }
 
       .cell {
-        flex: 1;
+        /* Every cell is one column of the full-width row, so a shorter
+           (stacked) row keeps the same bottle size and sits centred. */
+        flex: 0 0 calc((100% - (var(--wc-cols, 1) - 1) * 2px) / var(--wc-cols, 1));
+        /* The basis must include the border, or a full row overflows. */
+        box-sizing: border-box;
         aspect-ratio: 1;
         border-radius: 50%;
         display: flex;
@@ -6061,7 +6079,7 @@ let AddWineDialog = class AddWineDialog extends i {
         }
         const cabinet = this.cabinets.find((c) => c.id === d.cabinet_id);
         if (cabinet && !d.zone && d.row != null && d.col != null) {
-            if (d.row < 0 || d.row >= cabinet.rows || d.col < 0 || d.col >= cabinet.cols) {
+            if (d.row < 0 || d.row >= cabinet.rows || d.col < 0 || d.col >= rowWidth(cabinet, d.row)) {
                 this._error = `That slot is outside ${cabinet.name} (${cabinet.rows} rows × ${cabinet.cols} columns).`;
                 return;
             }
@@ -7111,12 +7129,54 @@ let RackSettingsDialog = RackSettingsDialog_1 = class RackSettingsDialog extends
             }
             if (w.row == null || w.col == null)
                 return false;
-            if (w.row >= newRows || w.col >= newCols)
+            if (w.row >= newRows)
+                return true;
+            if (w.col >= rowWidth({ cols: newCols, row_cols: this._editCabinet.row_cols }, w.row))
                 return true;
             if ((w.depth || 0) >= newDepth)
                 return true;
             return rows.some((sr) => sr.row === w.row);
         });
+    }
+    // ── Stacked shelves (#4): per-row slot counts ─────────────────
+    _editRowWidth(row) {
+        return rowWidth({ cols: this._editCabinet.cols || 8, row_cols: this._editCabinet.row_cols }, row);
+    }
+    _setRowWidth(row, width) {
+        const cols = this._editCabinet.cols || 8;
+        const next = [...(this._editCabinet.row_cols || [])];
+        while (next.length <= row)
+            next.push(null);
+        next[row] = width >= cols ? null : Math.max(1, width);
+        this._editCabinet = { ...this._editCabinet, row_cols: next };
+    }
+    // Bottom grid row full, each grid row above one slot shorter (bins are
+    // skipped), so every layer sits in the gaps of the one below.
+    _stackRows() {
+        const rows = this._editCabinet.rows || 1;
+        const cols = this._editCabinet.cols || 8;
+        const next = Array.from({ length: rows }, () => null);
+        let below = 0;
+        for (let r = rows - 1; r >= 0; r--) {
+            if (this._isStorageRow(r))
+                continue;
+            next[r] = below === 0 ? null : Math.max(1, cols - below);
+            below++;
+        }
+        this._editCabinet = { ...this._editCabinet, row_cols: next };
+    }
+    _flattenRows() {
+        this._editCabinet = { ...this._editCabinet, row_cols: [] };
+    }
+    // What gets saved: one entry per current row, null for full rows, and []
+    // when every row is full.
+    _normalizedRowCols() {
+        const rows = this._editCabinet.rows || 1;
+        const out = Array.from({ length: rows }, (_, r) => {
+            const w = this._editRowWidth(r);
+            return w >= (this._editCabinet.cols || 8) ? null : w;
+        });
+        return out.some((w) => w !== null) ? out : [];
     }
     _startAdd() {
         this._mode = "add";
@@ -7263,6 +7323,7 @@ let RackSettingsDialog = RackSettingsDialog_1 = class RackSettingsDialog extends
                     order: this.cabinets.length,
                     orientation: "vertical",
                     layout: this._editCabinet.layout || "auto",
+                    row_cols: this._normalizedRowCols(),
                 },
             });
             this._notifyUpdate();
@@ -7298,6 +7359,7 @@ let RackSettingsDialog = RackSettingsDialog_1 = class RackSettingsDialog extends
                     storage_rows: validStorageRows,
                     orientation: "vertical",
                     layout: this._editCabinet.layout || "auto",
+                    row_cols: this._normalizedRowCols(),
                 },
             });
             for (const wine of displaced) {
@@ -7516,9 +7578,9 @@ let RackSettingsDialog = RackSettingsDialog_1 = class RackSettingsDialog extends
                   <span class="grid-preview-label">R${row + 1}</span>
                   ${isStorage
                 ? b `<div class="grid-preview-cell"></div><span class="grid-preview-storage-label">${typeIcon} ${sr?.name || "Storage"}</span>`
-                : Array.from({ length: Math.min(numCols, 15) }, () => b `<div class="grid-preview-cell"></div>`)}
-                  ${!isStorage && numCols > 15
-                ? b `<span style="font-size:0.65em;color:var(--wc-text-secondary)">+${numCols - 15}</span>`
+                : Array.from({ length: Math.min(this._editRowWidth(row), 15) }, () => b `<div class="grid-preview-cell"></div>`)}
+                  ${!isStorage && this._editRowWidth(row) > 15
+                ? b `<span style="font-size:0.65em;color:var(--wc-text-secondary)">+${this._editRowWidth(row) - 15}</span>`
                 : A}
                 </div>
               `;
@@ -7584,12 +7646,31 @@ let RackSettingsDialog = RackSettingsDialog_1 = class RackSettingsDialog extends
                               </div>
                             `}
                       `
-                : b `<span class="row-type-info">${numCols} col${numCols !== 1 ? "s" : ""}${numDepth > 1 ? ` × ${numDepth} deep` : ""}</span>`}
+                : b `
+                        <div class="row-cap-stepper" title="Slots in this row (fewer for a stacked layer)">
+                          <button class="stepper-btn-sm" ?disabled=${this._editRowWidth(row) <= 1}
+                            @click=${(e) => { e.stopPropagation(); this._setRowWidth(row, this._editRowWidth(row) - 1); }}>−</button>
+                          <span class="stepper-val-sm">${this._editRowWidth(row)}</span>
+                          <button class="stepper-btn-sm" ?disabled=${this._editRowWidth(row) >= numCols}
+                            @click=${(e) => { e.stopPropagation(); this._setRowWidth(row, this._editRowWidth(row) + 1); }}>+</button>
+                        </div>
+                        <span class="row-type-info">slot${this._editRowWidth(row) !== 1 ? "s" : ""}${numDepth > 1 ? ` × ${numDepth} deep` : ""}</span>
+                      `}
                 </div>
               `;
         })}
           </div>
           <!-- Use the Rows stepper above to add/remove rows -->
+          <div class="stack-actions">
+            <button class="btn btn-outline" @click=${this._stackRows}
+              title="Each row one slot shorter than the row below it, centred over its gaps">
+              Stacked shelf
+            </button>
+            <button class="btn btn-outline" @click=${this._flattenRows}
+              ?disabled=${!this._normalizedRowCols().length}>
+              All rows full width
+            </button>
+          </div>
         </div>
 
         ${displaced.length > 0
@@ -7986,6 +8067,13 @@ RackSettingsDialog.styles = [
         font-weight: 600;
         color: var(--wc-text-secondary);
         font-size: 0.85em;
+      }
+
+      .stack-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 8px;
       }
 
       .row-type-select {

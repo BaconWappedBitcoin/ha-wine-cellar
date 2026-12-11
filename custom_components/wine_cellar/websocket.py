@@ -170,6 +170,18 @@ def _cabinet_shape_error(fields: dict[str, Any]) -> str | None:
     if "layout" in fields and fields["layout"] not in _CABINET_LAYOUTS:
         return f"layout must be one of {', '.join(_CABINET_LAYOUTS)}"
 
+    # Stacked shelves (#4): per-row slot counts, None for a full row.
+    row_cols = fields.get("row_cols")
+    if row_cols is not None:
+        low, high = _CABINET_LIMITS["cols"]
+        if not isinstance(row_cols, list) or len(row_cols) > _CABINET_LIMITS["rows"][1]:
+            return "row_cols must be a list with one entry per row"
+        for width in row_cols:
+            if width is None:
+                continue
+            if isinstance(width, bool) or not isinstance(width, int) or not low <= width <= high:
+                return f"each row_cols entry must be empty or a whole number from {low} to {high}"
+
     rows = fields.get("storage_rows")
     if rows is not None:
         if not isinstance(rows, list):

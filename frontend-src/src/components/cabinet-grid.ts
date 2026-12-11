@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { Cabinet, Wine, StorageRow, WINE_TYPE_COLORS, WineType } from "../models";
+import { Cabinet, Wine, StorageRow, WINE_TYPE_COLORS, WineType, rowWidth } from "../models";
 import { sharedStyles } from "../styles";
 
 @customElement("cabinet-grid")
@@ -77,11 +77,17 @@ export class CabinetGrid extends LitElement {
 
       .row {
         display: flex;
+        justify-content: center;
         gap: 2px;
         margin-bottom: 2px;
         position: relative;
         /* Grow to fit the cells' minimum width so the shelf spans them all. */
         min-width: min-content;
+      }
+
+      /* A stacked (short) row rests on the bottles below, not on a shelf. */
+      .row.short::after {
+        display: none;
       }
 
       /* Scalloped shelf appearance */
@@ -97,7 +103,11 @@ export class CabinetGrid extends LitElement {
       }
 
       .cell {
-        flex: 1;
+        /* Every cell is one column of the full-width row, so a shorter
+           (stacked) row keeps the same bottle size and sits centred. */
+        flex: 0 0 calc((100% - (var(--wc-cols, 1) - 1) * 2px) / var(--wc-cols, 1));
+        /* The basis must include the border, or a full row overflows. */
+        box-sizing: border-box;
         aspect-ratio: 1;
         border-radius: 50%;
         display: flex;
@@ -880,11 +890,13 @@ export class CabinetGrid extends LitElement {
     `;
   }
 
-  private _renderGridRow(row: number, cols: number) {
+  private _renderGridRow(row: number, width: number) {
     const cabinetDepth = (this.cabinet as any).depth || 1;
+    // A shorter (stacked) row is centred, so each of its bottles sits in
+    // the gap between two bottles of the row below.
     return html`
-      <div class="row">
-        ${Array.from({ length: cols }, (_, col) => {
+      <div class="row ${width < this.cabinet.cols ? "short" : ""}">
+        ${Array.from({ length: width }, (_, col) => {
           const wines = this._getWinesAt(row, col);
           const wineCount = wines.length;
           const frontWine = wines.length > 0
@@ -1055,11 +1067,11 @@ export class CabinetGrid extends LitElement {
           @click=${hasGridRows ? () => this._onRackClick() : nothing}
           title=${hasGridRows ? "Tap to view and reorder this rack" : ""}
         >${this.cabinet.name}</div>
-        <div class="grid-inner">
+        <div class="grid-inner" style="--wc-cols: ${cols}">
           ${Array.from({ length: rows }, (_, row) =>
               storageRows.has(row)
                 ? this._renderStorageZone(row)
-                : this._renderGridRow(row, cols)
+                : this._renderGridRow(row, rowWidth(this.cabinet, row))
             )
           }
         </div>

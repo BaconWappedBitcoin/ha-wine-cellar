@@ -320,6 +320,8 @@ class WineCellarStorage:
             "order": cabinet_data.get("order", len(self.cabinets)),
             # Where the rack sits on the card: "auto", "new_line", "full_width".
             "layout": cabinet_data.get("layout", "auto"),
+            # Per-row slot counts for stacked shelves; [] = every row full.
+            "row_cols": cabinet_data.get("row_cols", []),
         }
         self._data[CONF_CABINETS].append(cabinet)
         return cabinet
@@ -350,18 +352,38 @@ class WineCellarStorage:
         return False
 
     @staticmethod
-    def cabinet_capacity(cabinet: dict[str, Any]) -> int:
+    def row_width(cabinet: dict[str, Any], row: int) -> int:
+        """How many slots grid row `row` has.
+
+        A rack's rows are `cols` wide unless `row_cols` shortens some: a
+        stacked shelf (#4) where each layer sits in the gaps of the one
+        below, so it holds one bottle fewer. `row_cols[row]` is None (or
+        missing) for a full row, and never counts for more than `cols`.
+        Short rows are drawn centred; their slots are columns 0..width-1.
+        """
+        cols = cabinet.get("cols", 0)
+        row_cols = cabinet.get("row_cols") or []
+        if 0 <= row < len(row_cols) and row_cols[row] is not None:
+            return max(0, min(int(row_cols[row]), cols))
+        return cols
+
+    @classmethod
+    def cabinet_capacity(cls, cabinet: dict[str, Any]) -> int:
         """Return a single cabinet's total bottle capacity.
 
-        Plain row/col grid slots, plus each bulk/box storage row's own
-        capacity (those rows replace a grid row, so they're not part of
-        the row*col count and must be added separately).
+        Each grid row's own width (see `row_width`) times the rack's depth,
+        plus each bulk/box storage row's own capacity (those rows replace a
+        grid row, so they are counted separately).
         """
         if cabinet.get("type") != "grid":
             return 0
         storage_rows = cabinet.get("storage_rows", [])
-        grid_rows = max(0, cabinet.get("rows", 0) - len(storage_rows))
-        capacity = grid_rows * cabinet.get("cols", 0) * cabinet.get("depth", 1)
+        bin_rows = {sr.get("row") for sr in storage_rows}
+        capacity = sum(
+            cls.row_width(cabinet, r)
+            for r in range(cabinet.get("rows", 0))
+            if r not in bin_rows
+        ) * cabinet.get("depth", 1)
         for sr in storage_rows:
             if sr.get("type") == "box":
                 capacity += sum(sr.get("boxes", []))
@@ -405,7 +427,7 @@ class WineCellarStorage:
         row, col = wine.get("row"), wine.get("col")
         if row is None or col is None:
             return None
-        if row >= cabinet.get("rows", 0) or col >= cabinet.get("cols", 0):
+        if row >= cabinet.get("rows", 0) or col >= self.row_width(cabinet, row):
             return "the rack was shrunk past its slot"
         if depth >= (cabinet.get("depth", 1) or 1):
             return "the rack was made shallower than its slot"
@@ -810,7 +832,7 @@ class WineCellarStorage:
             (r, c)
             for r in range(cabinet.get("rows", 0))
             if r not in bin_rows
-            for c in range(cabinet.get("cols", 0))
+            for c in range(WineCellarStorage.row_width(cabinet, r))
         ]
 
     def next_free_location(
@@ -947,7 +969,7 @@ class WineCellarStorage:
                 return None
             if not (0 <= row_idx < cabinet.get("rows", 0)):
                 return None
-            if not (0 <= col_idx < cabinet.get("cols", 0)):
+            if not (0 <= col_idx < self.row_width(cabinet, row_idx)):
                 return None
             if row_idx in storage_row_indices:
                 # That row was converted to a bin/box; it has no grid slots.
