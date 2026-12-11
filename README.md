@@ -193,7 +193,7 @@ The integration ships with 3 cabinet sections, each with 10 rows and 9 columns (
 |---|---|
 | `wine_cellar.add_wine` | Add a wine bottle to your collection |
 | `wine_cellar.remove_wine` | Remove a wine bottle to the history (optional `reason`: drank, gifted, sold, broken, spoiled, other; optional `removed_at` and `notes`). Fails if the wine ID is unknown |
-| `wine_cellar.move_wine` | Move a wine to a rack slot (`row`/`col`, optional `depth`), a bin (`zone`), or Unassigned (empty `cabinet_id`). Fails if the slot does not exist or is taken |
+| `wine_cellar.move_wine` | Move a wine to a rack slot (`row`/`col`, optional `depth`), a bin (`zone`), or Unassigned (empty `cabinet_id`). With `next_free: true` the first free slot is picked for you — in the named bin, or in the rack starting from `row`/`col` (else slot 1). Fails if the slot does not exist, is taken, or there is no room |
 | `wine_cellar.get_wines` | **Response only.** Every bottle, or those in one cabinet (`cabinet_id`; empty for unassigned) |
 | `wine_cellar.get_cabinets` | **Response only.** Every cabinet with its layout, capacity and bottle count |
 | `wine_cellar.scan_barcode` | Look up a barcode and fire a result event |
@@ -214,6 +214,19 @@ data:
   cabinet_id: cabinet-1   # optional; "" = unassigned, omit = all bottles
 response_variable: cellar
 # cellar.wines -> list of wine records, cellar.count -> number of bottles
+```
+
+```yaml
+# Put a bottle in the first free slot of a rack (or bin), atomically
+action: wine_cellar.move_wine
+data:
+  wine_id: 3f2c…
+  cabinet_id: cabinet-1
+  next_free: true
+  # zone: storage-4      # optional: a bin instead of the grid
+  # row: 2               # optional: start looking from this slot
+  # col: 0
+response_variable: moved   # moved.wine has the chosen row/col/zone/depth
 ```
 
 ```yaml
